@@ -64,22 +64,22 @@ final class UsageDecoder {
         self.clock = clock
     }
 
-    func add(_ amount: Amount, at date: Date?, model: String = "", id: String = "", app: String? = nil) {
+    func add(_ amount: Amount, at date: Date?, model: String = "", id: String = "", app: String? = nil, writes: CacheWrites? = nil) {
         guard amount.total > 0 else { return }
         guard let date = date else {
-            if source == .kiro { insert(amount, nil, model, id, app) }
+            if source == .kiro { insert(amount, nil, model, id, app, writes) }
             else { rejected += 1 }
             return
         }
         guard date.timeIntervalSince1970 > 0 && date.timeIntervalSinceNow < 86400 else { rejected += 1; return }
-        insert(amount, date, model, id, app)
+        insert(amount, date, model, id, app, writes)
     }
 
-    private func insert(_ value: Amount, _ date: Date?, _ model: String, _ id: String, _ app: String?) {
+    private func insert(_ value: Amount, _ date: Date?, _ model: String, _ id: String, _ app: String?, _ writes: CacheWrites?) {
         let label = app ?? source.rawValue
         let unique = id.isEmpty ? "\(fileID):\(lines)" : id
         let key = fingerprint("\(source.rawValue)|\(label)|\(unique)")
-        rows[key] = Sample(key: key, date: date, app: label, model: safeLabel(model, fallback: "Unspecified"), amount: value)
+        rows[key] = Sample(key: key, date: date, app: label, model: safeLabel(model, fallback: "Unspecified"), amount: value, writes: writes)
     }
 
     func consume(_ data: Data) {
@@ -101,7 +101,8 @@ final class UsageDecoder {
                 guard !usage.isEmpty else { return }
                 modern = true
                 let id = payload.text("response_id")
-                add(openAI(usage), at: clock.date(o["timestamp"]), model: payload.text("model"), id: id)
+                add(openAI(usage), at: clock.date(o["timestamp"]), model: payload.text("model"), id: id,
+                    writes: cacheWrites(usage))
             case "event_msg" where !modern && payload.text("type") == "token_count":
                 let info = payload.obj("info")
                 let total = openAI(info.obj("total_token_usage"))
@@ -118,10 +119,14 @@ final class UsageDecoder {
             guard o.text("type") == "assistant", m.text("model") != "<synthetic>" else { return }
             let u = m.obj("usage")
             let read = u.n("cache_read_input_tokens")
-            let amount = Amount(input: u.n("input_tokens") + read + u.n("cache_creation_input_tokens"),
+            let creation = u.obj("cache_creation")
+            let long = creation.n("ephemeral_1h_input_tokens")
+            let written = max(u.n("cache_creation_input_tokens"), long + creation.n("ephemeral_5m_input_tokens"))
+            let amount = Amount(input: u.n("input_tokens") + read + written,
                                 output: u.n("output_tokens"), cached: read)
             add(amount, at: clock.date(o["timestamp"]), model: m.text("model"),
-                id: m.text("id").isEmpty ? o.text("requestId") : m.text("id"))
+                id: m.text("id").isEmpty ? o.text("requestId") : m.text("id"),
+                writes: written > 0 ? CacheWrites(total: written, long: long) : nil)
         case .antigravity:
             let cached = o.n("cache_read_tokens")
             add(Amount(input: o.n("input_tokens") + cached, output: o.n("output_tokens"), cached: cached),
@@ -145,9 +150,15 @@ final class UsageDecoder {
             let usage = o.obj("usage").isEmpty ? o : o.obj("usage")
             let amount = openAI(usage)
             guard !app.isEmpty, !o.text("id").isEmpty, amount.total > 0 else { rejected += 1; return }
-            add(amount, at: clock.date(o["timestamp"]), model: o.text("model"), id: o.text("id"), app: app + " · Import")
+            add(amount, at: clock.date(o["timestamp"]), model: o.text("model"), id: o.text("id"), app: app + " · Import",
+                writes: cacheWrites(usage))
         default: break
         }
+    }
+
+    private func cacheWrites(_ usage: Object) -> CacheWrites? {
+        let written = usage.n("cache_write_input_tokens")
+        return written > 0 ? CacheWrites(total: written) : nil
     }
 
     private func openAI(_ u: Object) -> Amount {

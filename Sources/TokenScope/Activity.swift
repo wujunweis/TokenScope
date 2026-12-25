@@ -33,6 +33,7 @@ struct Activity: View {
     let summary: Summary
     let period: Period
     let metric: Metric
+    @Binding var comparing: Bool
     @AppStorage("activity.columns") private var columns = false
     @State private var hovered: Int?
 
@@ -55,14 +56,14 @@ struct Activity: View {
     }
 
     private func toggle(_ bars: Bool) -> some View {
-        let selected = columns == bars
-        return Button { columns = bars } label: {
+        let selected = !comparing && columns == bars
+        return Button { comparing = false; columns = bars } label: {
             HStack(spacing: 5) {
                 Image(systemName: bars ? "chart.bar.fill" : "chart.xyaxis.line")
                 Text(bars ? "Bar" : "Line")
             }.font(.system(size: 12, weight: .medium))
                 .frame(width: 60, height: 26)
-                .foregroundStyle(selected ? Ink.accent : Ink.muted)
+                .foregroundStyle(selected ? metric.labelColor : Ink.muted)
                 .background(selected ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 6))
                 .shadow(color: Ink.text.opacity(selected ? 0.09 : 0), radius: 2, y: 1)
                 .contentShape(Rectangle())
@@ -71,14 +72,27 @@ struct Activity: View {
     }
 
     var body: some View {
-        let data = Series(summary, metric: metric)
+        let data = Series(summary, metric: comparing ? .total : metric)
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Text(metric.rawValue).sectionTitle()
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(Ink.muted)
+                HStack(spacing: 7) {
+                    if !comparing { Circle().fill(metric.tone).frame(width: 9, height: 9) }
+                    Text(comparing ? "Token trends" : metric.rawValue).sectionTitle()
+                }
+                Text(comparing ? "100% = each metric’s peak" : subtitle).font(.system(size: 12)).foregroundStyle(Ink.muted)
                     .lineLimit(1).minimumScaleFactor(0.85).help("Local time")
                 Spacer()
-                HStack(spacing: 2) { toggle(false); toggle(true) }
+                HStack(spacing: 2) {
+                    toggle(false)
+                    toggle(true)
+                    Button { comparing = true } label: {
+                        Text("Compare").font(.system(size: 12, weight: .medium))
+                            .frame(width: 69, height: 26)
+                            .foregroundStyle(comparing ? Ink.accent : Ink.muted)
+                            .background(comparing ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityAddTraits(comparing ? .isSelected : [])
+                }
                     .padding(3).background(Ink.track, in: RoundedRectangle(cornerRadius: 9))
                     .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Ink.line))
             }
@@ -100,7 +114,7 @@ struct Activity: View {
     private func plot(_ data: Series, peak: Int) -> some View {
         GeometryReader { geometry in
             let left: CGFloat = 49
-            let top: CGFloat = 32
+            let top: CGFloat = comparing ? 13 : 32
             let width = max(1, geometry.size.width - left - 9)
             let height = max(1, geometry.size.height - top - 29)
             let stride = width / CGFloat(max(data.slots, 1))
@@ -112,7 +126,7 @@ struct Activity: View {
             ZStack(alignment: .topLeading) {
                 ForEach(0...4, id: \.self) { n in
                     let y = top + CGFloat(n) * height / 4
-                    Text(Int64(data.ceiling * Double(4-n) / 4).short)
+                    Text(comparing ? "\((4 - n) * 25)%" : Int64(data.ceiling * Double(4-n) / 4).short)
                         .font(.system(size: 11)).monospacedDigit().foregroundStyle(Ink.muted)
                         .frame(width: 44, alignment: .trailing).position(x: 17, y: y)
                     Path { p in
@@ -123,17 +137,19 @@ struct Activity: View {
                 ForEach(data.ticks(limit: min(8, Int(width / 72))), id: \.self) { i in
                     let x = min(width - 22, max(22, (CGFloat(i) + 0.5) * stride))
                     Text(label(i)).font(.system(size: 11, weight: i == active ? .semibold : .regular))
-                        .foregroundStyle(i == active ? Ink.accent : Ink.muted)
+                        .foregroundStyle(i == active ? (comparing ? Ink.accent : metric.labelColor) : Ink.muted)
                         .position(x: left + x, y: top + height + 19)
                 }
                 Canvas { ctx, _ in
                     let bottom = top + height
-                    if columns {
+                    if comparing {
+                        drawComparison(in: &ctx, points: points, bottom: bottom, height: height, active: active)
+                    } else if columns {
                         let bw = min(45, stride * 0.48)
                         for (i, p) in points.enumerated() where data.values[i] > 0 {
                             let box = CGRect(x: p.x - bw/2, y: p.y, width: bw, height: bottom - p.y)
                             let bar = Path(roundedRect: box, cornerRadius: min(6, bw/4))
-                            let colors = i == active ? [Ink.blue, Ink.accent] : [Ink.rgb(0x7299FA), Ink.rgb(0xA2BDFD)]
+                            let colors = i == active ? [metric.tone, metric.labelColor] : [metric.tone.opacity(0.74), metric.tone.opacity(0.40)]
                             ctx.fill(bar, with: .linearGradient(Gradient(colors: colors), startPoint: p,
                                                               endPoint: CGPoint(x: p.x, y: bottom)))
                         }
@@ -143,27 +159,27 @@ struct Activity: View {
                         area.addLine(to: CGPoint(x: last.x, y: bottom))
                         area.addLine(to: CGPoint(x: first.x, y: bottom))
                         area.closeSubpath()
-                        ctx.fill(area, with: .linearGradient(Gradient(colors: [Ink.blue.opacity(0.19), Ink.blue.opacity(0.006)]),
+                        ctx.fill(area, with: .linearGradient(Gradient(colors: [metric.tone.opacity(0.19), metric.tone.opacity(0.006)]),
                                   startPoint: points[peak], endPoint: CGPoint(x: points[peak].x, y: bottom)))
-                        ctx.stroke(line, with: .color(Ink.blue), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                        ctx.stroke(line, with: .color(metric.tone), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
                     }
                     let point = points[active]
-                    if !columns {
+                    if !columns && !comparing {
                         var guide = Path()
                         guide.move(to: point)
                         guide.addLine(to: CGPoint(x: point.x, y: bottom))
-                        ctx.stroke(guide, with: .color(Ink.blue.opacity(0.52)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        ctx.stroke(guide, with: .color(metric.tone.opacity(0.52)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         ctx.fill(Path(ellipseIn: CGRect(x: point.x-10, y: point.y-10, width: 20, height: 20)),
-                                 with: .color(Ink.blue.opacity(0.13)))
+                                 with: .color(metric.tone.opacity(0.13)))
                         let dot = Path(ellipseIn: CGRect(x: point.x-5, y: point.y-5, width: 10, height: 10))
-                        ctx.fill(dot, with: .color(Ink.blue))
+                        ctx.fill(dot, with: .color(metric.tone))
                         ctx.stroke(dot, with: .color(.white), lineWidth: 2)
                     }
                 }.allowsHitTesting(false)
                 if let i = selection {
-                    tooltip(i).position(x: points[i].x > left + width/2 ? points[i].x - 122 : points[i].x + 122,
+                    tooltip(i).position(x: points[i].x > left + width/2 ? points[i].x - 135 : points[i].x + 135,
                                         y: top + height/2)
-                } else {
+                } else if !comparing {
                     HStack(spacing: 6) {
                         Text(label(peak)).foregroundStyle(Ink.muted)
                         Text(data.values[peak].short).fontWeight(.semibold).foregroundStyle(Ink.text)
@@ -182,23 +198,58 @@ struct Activity: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(metric.rawValue)
-            .accessibilityValue(data.values.indices.map { "\(label($0)) \(data.values[$0].formatted())" }.joined(separator: ", "))
+            .accessibilityLabel(comparing ? "Compare token metrics" : metric.rawValue)
+            .accessibilityValue(data.values.indices.map { index in
+                let amount = summary.bins[index].amount
+                let metrics = comparing ? Metric.allCases : [metric]
+                return label(index) + " " + metrics.map { $0.rawValue + " " + $0.value(amount).formatted() }.joined(separator: ", ")
+            }.joined(separator: ". "))
+        }
+    }
+
+    private func drawComparison(in ctx: inout GraphicsContext, points: [CGPoint], bottom: CGFloat,
+                                height: CGFloat, active: Int) {
+        var guide = Path()
+        guide.move(to: CGPoint(x: points[active].x, y: bottom - height))
+        guide.addLine(to: CGPoint(x: points[active].x, y: bottom))
+        ctx.stroke(guide, with: .color(Ink.muted.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        for item in Metric.allCases {
+            let values = points.indices.map { item.value(summary.bins[$0].amount) }
+            guard let high = values.max(), high > 0 else { continue }
+            let path = points.indices.map { i in
+                CGPoint(x: points[i].x, y: bottom - height * CGFloat(values[i]) / CGFloat(high))
+            }
+            let dash: [CGFloat] = item == .input ? [7, 5] : item == .cached ? [2, 5] : []
+            ctx.stroke(curve(path), with: .color(item.tone),
+                       style: StrokeStyle(lineWidth: item == .total ? 3 : 2, lineCap: .round, dash: dash))
+            let pt = path[active]
+            let dot = Path(ellipseIn: CGRect(x: pt.x-4, y: pt.y-4, width: 8, height: 8))
+            ctx.fill(dot, with: .color(item.tone))
+            ctx.stroke(dot, with: .color(.white), lineWidth: 1.5)
         }
     }
 
     private func tooltip(_ i: Int) -> some View {
         let amount = summary.bins[i].amount
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(label(i)).font(.caption.weight(.semibold)).foregroundStyle(Ink.muted)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(label(i)).fontWeight(.semibold)
+                Spacer()
+                Text("Est.").foregroundStyle(Ink.muted)
+                ValueLabel(estimate: summary.binValues[i])
+            }
             ForEach(Metric.allCases, id: \.self) { m in
                 HStack {
-                    Text(m.rawValue)
+                    HStack(spacing: 5) {
+                        Circle().fill(m.tone).frame(width: 6, height: 6)
+                        Text(m.rawValue).fontWeight(.medium)
+                    }.foregroundStyle(m.labelColor).padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(m.tone.opacity(0.10), in: Capsule())
                     Spacer()
                     Text(m.value(amount).formatted()).monospacedDigit().fontWeight(.semibold)
-                }.foregroundStyle(metric == m ? Ink.accent : Ink.text)
+                }
             }
-        }.font(.system(size: 11)).padding(12).frame(width: 208).surface(radius: 12)
+        }.font(.system(size: 11)).padding(12).frame(width: 234).surface(radius: 12)
             .shadow(color: Ink.text.opacity(0.09), radius: 9, y: 5).allowsHitTesting(false)
     }
 }

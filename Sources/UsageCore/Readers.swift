@@ -99,7 +99,7 @@ extension UsageDecoder {
             SELECT id, created_time, json_extract(data,'$.modelID'),
                 json_extract(data,'$.tokens.input')+coalesce(json_extract(data,'$.tokens.cache.read'),0)+coalesce(json_extract(data,'$.tokens.cache.write'),0),
                 json_extract(data,'$.tokens.output')+coalesce(json_extract(data,'$.tokens.reasoning'),0),
-                json_extract(data,'$.tokens.cache.read')
+                json_extract(data,'$.tokens.cache.read'), json_extract(data,'$.tokens.cache.write')
             FROM (SELECT id, time_created as created_time, data FROM message)
             WHERE json_valid(data) AND json_extract(data,'$.role')='assistant'
             """
@@ -117,7 +117,9 @@ extension UsageDecoder {
             guard code == SQLITE_ROW else { throw ReadFailure.database }
             let stamp = string(1)
             let date = clock.date(Int64(stamp).map { NSNumber(value: $0) }) ?? clock.date(stamp)
-            add(Amount(input: num(3), output: num(4), cached: num(5)), at: date, model: string(2), id: string(0))
+            let written = source == .openCode ? num(6) : 0
+            add(Amount(input: num(3), output: num(4), cached: num(5)), at: date, model: string(2), id: string(0),
+                writes: written > 0 ? CacheWrites(total: written) : nil)
         }
     }
 }

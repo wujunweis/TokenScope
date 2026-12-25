@@ -1,6 +1,6 @@
 # TokenScope
 
-TokenScope shows local AI token usage on macOS and Windows. Select **Total tokens**, **Input**, **Output** or **Cache reads** to change the chart and its scale. Switch between a line and bars, look for the highlighted peak, or hover over a reading for the exact breakdown.
+TokenScope shows local AI token usage on macOS and Windows. Select **Total tokens**, **Input**, **Output** or **Cache reads** to change the chart and its scale. The default **Compare** view plots all four metrics as percentages of their individual peaks. Choose **Line** or **Bar** to see one metric in tokens. Hover over a reading for color-coded counts and its estimated USD value.
 
 ## Windows
 
@@ -46,6 +46,14 @@ Omit `--install` to create only `.build/TokenScope.app`. The build script signs 
 - **Total** equals input plus output. Cache reads are a subset of input. Input includes reported cache writes when the source counts them separately. Counts represent tokens processed, and may differ from provider billing or account quotas.
 
 The first scan can take several minutes for large archives. Subsequent scans run roughly once a minute and reuse unchanged files. Cursor's database is checked for changes at most once every five minutes during normal operation.
+
+## Token value
+
+The green amounts estimate the value of measured usage at standard text API rates. Hover over a value in **Models** for the input, cache read and output rates per million tokens. Each breakdown bar shows the share of uncached input, cache reads and output. Cache reads count only once.
+
+Both clients use a [bundled rate table](Windows/rates.json) based on [OpenAI pricing](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true&site_locale=en) and [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing), checked December 25, 2026 UTC. No usage is sent to a pricing service. Estimates apply those rates to the entire selected period. Reported cache writes use the short-duration rate unless a longer duration is identified, or the base input rate if the model has no separate write price. Subscription fees, discounts, long-context surcharges, tools and other adjustments are excluded. Actual charges can differ.
+
+A star (\*) means only part of the usage could be priced. A dash (—) means no estimate is available. Unknown models still count toward usage. CSV exports include `estimated_usd` (blank if unavailable) and `unpriced_tokens`.
 
 ## Sources
 

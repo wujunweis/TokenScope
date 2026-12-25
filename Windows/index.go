@@ -273,18 +273,18 @@ func (r *reader) readDB(path string) error {
 		return err
 	}
 	defer db.Close()
-	query := "SELECT id,strftime('%Y-%m-%dT%H:%M:%SZ',timestamp),model,tokens_prompt,tokens_generated,0 FROM tokens_generated"
+	query := "SELECT id,strftime('%Y-%m-%dT%H:%M:%SZ',timestamp),model,tokens_prompt,tokens_generated,0,0 FROM tokens_generated"
 	switch r.name {
 	case cursor:
 		query = `SELECT key, json_extract(value,'$.createdAt'),json_extract(value,'$.modelInfo.modelName'),
-    json_extract(value,'$.tokenCount.inputTokens'),json_extract(value,'$.tokenCount.outputTokens'),0
+    json_extract(value,'$.tokenCount.inputTokens'),json_extract(value,'$.tokenCount.outputTokens'),0,0
     FROM cursorDiskKV WHERE key GLOB 'bubbleId:*' AND json_valid(value)
     AND (json_extract(value,'$.tokenCount.inputTokens')>0 OR json_extract(value,'$.tokenCount.outputTokens')>0)`
 	case opencode:
 		query = `SELECT id,time_created,json_extract(data,'$.modelID'),
    coalesce(json_extract(data,'$.tokens.input'),0)+coalesce(json_extract(data,'$.tokens.cache.read'),0)+coalesce(json_extract(data,'$.tokens.cache.write'),0),
    coalesce(json_extract(data,'$.tokens.output'),0)+coalesce(json_extract(data,'$.tokens.reasoning'),0),
-   json_extract(data,'$.tokens.cache.read') FROM message WHERE json_valid(data) AND json_extract(data,'$.role')='assistant'`
+   json_extract(data,'$.tokens.cache.read'),json_extract(data,'$.tokens.cache.write') FROM message WHERE json_valid(data) AND json_extract(data,'$.role')='assistant'`
 	}
 	rows, err := db.Query(query)
 	if err != nil {
@@ -292,11 +292,11 @@ func (r *reader) readDB(path string) error {
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, ts, model, in, out, read any
-		if err = rows.Scan(&id, &ts, &model, &in, &out, &read); err != nil {
+		var id, ts, model, in, out, read, write any
+		if err = rows.Scan(&id, &ts, &model, &in, &out, &read, &write); err != nil {
 			return err
 		}
-		r.add(r.name, str(model), fmt.Sprint(id), stamp(ts), counts{num(in), num(out), num(read)})
+		r.add(r.name, str(model), fmt.Sprint(id), stamp(ts), counts{num(in), num(out), num(read)}, cacheWrites{total: num(write)})
 	}
 	return rows.Err()
 }

@@ -19,6 +19,7 @@ func (a counts) plus(b counts) counts {
 type sample struct {
 	ID, App, Model string
 	At             int64
+	writes         cacheWrites
 	counts
 }
 type object = map[string]any
@@ -91,7 +92,7 @@ type reader struct {
 func newReader(name, path string) *reader {
 	return &reader{name: name, fileID: hash(path), rows: map[string]sample{}, requests: map[int]object{}, pending: object{}}
 }
-func (r *reader) add(app, model, id string, at int64, c counts) {
+func (r *reader) add(app, model, id string, at int64, c counts, write ...cacheWrites) {
 	if c.Input+c.Output <= 0 {
 		return
 	}
@@ -104,7 +105,11 @@ func (r *reader) add(app, model, id string, at int64, c counts) {
 		id = fmt.Sprintf("%s:%d", r.fileID, r.line)
 	}
 	key := hash(r.name + "|" + app + "|" + id)
-	r.rows[key] = sample{key, app, label(model, "Unspecified"), at, c}
+	s := sample{ID: key, App: app, Model: label(model, "Unspecified"), At: at, counts: c}
+	if len(write) > 0 {
+		s.writes = write[0]
+	}
+	r.rows[key] = s
 }
 func (r *reader) parse(line []byte) {
 	r.line++
@@ -127,7 +132,7 @@ func (r *reader) parse(line []byte) {
 		case "token_usage_record":
 			if u := obj(p["usage"]); len(u) > 0 {
 				r.modern = true
-				r.add(codex, str(p["model"]), str(p["response_id"]), at, tokenUsage(u))
+				r.add(codex, str(p["model"]), str(p["response_id"]), at, tokenUsage(u), cacheWrites{total: num(u["cache_write_input_tokens"])})
 			}
 		case "event_msg":
 			if r.modern || p["type"] != "token_count" {
@@ -156,7 +161,10 @@ func (r *reader) parse(line []byte) {
 		if id == "" {
 			id = str(o["requestId"])
 		}
-		r.add(claude, str(m["model"]), id, at, counts{num(u["input_tokens"]) + num(u["cache_creation_input_tokens"]) + read, num(u["output_tokens"]), read})
+		creation := obj(u["cache_creation"])
+		long := num(creation["ephemeral_1h_input_tokens"])
+		written := max(num(u["cache_creation_input_tokens"]), long+num(creation["ephemeral_5m_input_tokens"]))
+		r.add(claude, str(m["model"]), id, at, counts{num(u["input_tokens"]) + written + read, num(u["output_tokens"]), read}, cacheWrites{written, long})
 	case antigravity:
 		c := tokenUsage(o)
 		c.Cached = num(o["cache_read_tokens"])
@@ -195,7 +203,7 @@ func (r *reader) parse(line []byte) {
 			r.bad++
 			return
 		}
-		r.add(app+" · Import", str(o["model"]), id, at, c)
+		r.add(app+" · Import", str(o["model"]), id, at, c, cacheWrites{total: num(u["cache_write_input_tokens"])})
 	case vscode:
 		r.patch(o)
 	}

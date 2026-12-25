@@ -73,7 +73,6 @@
       footer,
       .source,
       .app,
-      .share,
       .big {
         display: flex;
         align-items: center;
@@ -247,18 +246,18 @@
         min-width: 0;
       }
       .card.active {
-        border-color: var(--blue);
+        border-color: var(--tone);
         box-shadow:
-          inset 0 0 0 0.6px var(--blue),
+          inset 0 0 0 0.6px var(--tone),
           var(--shadow);
       }
       .card .line {
         font-size: 13px;
         font-weight: 500;
-        color: var(--muted);
+        color: var(--label);
       }
       .card.active .line {
-        color: var(--primary);
+        color: var(--label);
       }
       .card.active .line:after {
         content: "";
@@ -266,7 +265,7 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: var(--blue);
+        background: var(--tone);
       }
       .big {
         justify-content: space-between;
@@ -283,11 +282,11 @@
         min-width: 0;
         max-width: 62px;
         height: 23px;
-        color: var(--iris);
+        color: var(--tone);
         overflow: visible;
       }
       .active .spark {
-        color: var(--blue);
+        color: var(--tone);
       }
       .pane {
         padding: 16px 20px;
@@ -357,32 +356,38 @@
         box-shadow: 0 5px 20px #14213b1c;
         top: 50%;
         transform: translateY(-50%);
-        width: 213px;
+        width: 236px;
         padding: 13px;
-        font-size: 12px;
+        font-size: 11.5px;
         border-radius: 12px;
       }
       #tooltip div {
         display: flex;
         justify-content: space-between;
-        margin-top: 6px;
+        align-items: center;
+        gap: 5px;
+        margin-top: 5px;
       }
       #zone:not(:empty) {
         display: block;
         margin-top: 7px;
       }
       .hdr {
-        justify-content: space-between;
+        justify-content: flex-start;
         margin: 13px 0 7px;
         min-height: 32px;
       }
       .table {
         border-radius: 13px;
-        overflow: hidden;
+        overflow-x: auto;
       }
       .row {
+        min-width: 560px;
         display: grid;
-        grid-template-columns: minmax(120px, 1fr) minmax(102px, 1.2fr) repeat(3, minmax(60px, 0.47fr));
+        grid-template-columns: minmax(114px, 1.35fr) 50px repeat(3, minmax(50px, 0.52fr)) minmax(
+            80px,
+            0.75fr
+          ) minmax(68px, 1fr);
         gap: 10px;
         text-align: right;
         align-items: center;
@@ -427,28 +432,95 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .share {
-        color: var(--muted);
-        font-size: 12px;
-        gap: 8px;
+
+      #all {
+        margin-left: auto;
+      }
+      #trend .active,
+      #graph text.current {
+        color: var(--label);
+        fill: var(--label);
+      }
+      #metric:before,
+      .legend i:before,
+      .tag:before {
+        content: "";
+        display: inline-block;
+        margin-right: 6px;
+        width: 7px;
+        height: 7px;
+        background: var(--tone);
+        border-radius: 50%;
+      }
+      #metric.compare:before {
+        display: none;
       }
       .track {
-        flex: 1;
-        height: 4px;
-        max-width: 135px;
+        display: flex;
+        height: 7px;
+        overflow: hidden;
+        border-radius: 7px;
         background: var(--track);
-        border-radius: 6px;
       }
       .track i {
-        display: block;
-        height: 4px;
+        flex-shrink: 0;
         background: var(--tone);
-        border-radius: 6px;
-        min-width: 1px;
       }
-      .share span {
-        width: 46px;
+      .usd {
+        font-weight: 600;
+        color: #15803d;
+        white-space: nowrap;
       }
+      .no-price {
+        color: var(--muted);
+      }
+      .summary,
+      .legend {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 9px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+      }
+      .legend span {
+        margin-right: auto;
+      }
+      .legend i {
+        font-style: normal;
+      }
+      .tag {
+        border-radius: 20px;
+        color: var(--label);
+        background: color-mix(in srgb, var(--tone) 10%, white);
+        font-weight: 500;
+        padding: 2px 7px;
+      }
+      #tooltip .tip-head {
+        margin: 0;
+      }
+      @media (max-width: 960px) {
+        .row {
+          font-size: 12px;
+        }
+        .legend {
+          gap: 6px;
+        }
+        #trend .control button {
+          padding-inline: 6px;
+        }
+        #trend .line {
+          gap: 6px;
+        }
+        #range {
+          font-size: 11px;
+        }
+      }
+
       .empty {
         height: 100%;
         display: grid;
@@ -564,12 +636,6 @@
         aside {
           flex-wrap: wrap;
         }
-        .table {
-          overflow-x: auto;
-        }
-        .row {
-          min-width: 500px;
-        }
       }
     </style>
   </head>
@@ -623,7 +689,14 @@
             <span id="range" title="Local time"></span>
             <div class="control">
               <button title="Line chart" aria-label="Line chart" id="line">Line</button
-              ><button title="Bar chart" aria-label="Bar chart" id="bars">Bar</button>
+              ><button title="Bar chart" aria-label="Bar chart" id="bars">Bar</button
+              ><button
+                id="compare"
+                aria-label="Compare metrics"
+                title="Compare each metric relative to its own peak"
+              >
+                Compare
+              </button>
             </div>
           </div>
           <div id="graph" tabindex="0" role="img" aria-label="Token activity by date"></div>
@@ -676,12 +749,55 @@
           }
         return exact(n);
       }
+
       const metrics = [
-        ["Total", "Total tokens"],
-        ["Input", "Input"],
-        ["Output", "Output"],
-        ["Cached", "Cache reads"],
+        ["Total", "Total tokens", "#2563eb", "#004ac6"],
+        ["Input", "Input", "#00877a", "#00695f"],
+        ["Output", "Output", "#e36b14", "#ad4708"],
+        ["Cached", "Cache reads", "#8654dd", "#6d35bd"],
       ];
+      const colorStyle = (k) => `--tone:${metrics[k][2]};--label:${metrics[k][3]}`;
+      const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+      function valueTag(price, rate) {
+        if (!price?.Priced)
+          return '<span class="no-price" title="No verified rate. Excluded from estimated value.">—</span>';
+        let info = `Estimated USD at standard API rates for ${exact(price.Priced)} tokens.`;
+        if (price.Unpriced) info += ` ${exact(price.Unpriced)} tokens have no verified rate.`;
+        if (rate)
+          info += ` Per million tokens · Input $${rate.Input} · Cache read $${rate.Read} · Output $${rate.Output}`;
+        return `<span class="usd" title="${esc(info)}">${price.USD < 0.01 ? "&lt;$0.01" : usd.format(price.USD)}${price.Unpriced ? "*" : ""}</span>`;
+      }
+      function breakdown(a) {
+        const detail = `Uncached input ${exact(a.Input - a.Cached)} · Cache reads ${exact(a.Cached)} · Output ${exact(a.Output)}`;
+        const mixed = [
+          [1, a.Input - a.Cached],
+          [3, a.Cached],
+          [2, a.Output],
+        ];
+        return (
+          `<div class="track" role="img" aria-label="${detail}" title="${detail}">` +
+          mixed
+            .map(
+              ([k, n]) =>
+                `<i style="${colorStyle(k)};width:${(100 * n) / Math.max(1, a.Input + a.Output)}%"></i>`,
+            )
+            .join("") +
+          "</div>"
+        );
+      }
+      function legend(value) {
+        const note = value?.Unpriced
+          ? "USD estimate · * Partial · — No rate"
+          : "Estimated USD at standard API rates";
+        return (
+          `<div class="legend"><span>${note}</span>` +
+          [1, 3, 2]
+            .map((k) => `<i style="${colorStyle(k)}">${k === 1 ? "Uncached input" : metrics[k][1]}</i>`)
+            .join("") +
+          "</div>"
+        );
+      }
+
       const appMarks = new Map([
         ["Codex", "terminal"],
         ["Claude Code", "asterisk"],
@@ -700,6 +816,7 @@
         page = "Overview",
         period = 1,
         metric = 0,
+        comparing = true,
         columns = false,
         active = -1;
       function val(b, m = metric) {
@@ -741,14 +858,14 @@
           el("status").textContent = "Export failed. Check Downloads permissions.";
         }
       };
-      el("line").onclick = () => {
-        columns = false;
-        plot();
-      };
-      el("bars").onclick = () => {
-        columns = true;
-        plot();
-      };
+      for (const mode of ["line", "bars", "compare"]) {
+        el(mode).onclick = () => {
+          comparing = mode === "compare";
+          if (!comparing) columns = mode === "bars";
+          active = -1;
+          render();
+        };
+      }
       el("period").innerHTML = periods.map((p) => "<button>" + p + "</button>").join("");
       Array.from(el("period").children).forEach(
         (b, i) =>
@@ -832,7 +949,9 @@
               19 - (val(b, m) * 17) / high,
             ]);
             return (
-              '<button class="card" title="' +
+              '<button class="card" style="' +
+              colorStyle(m) +
+              '" title="' +
               exact(value) +
               '"><span class="line">' +
               title +
@@ -845,9 +964,10 @@
           })
           .join("");
         Array.from(el("metrics").children).forEach((b, i) => {
-          mark(b, page === "Overview" && metric === i);
+          mark(b, page === "Overview" && (comparing || metric === i));
           b.onclick = () => {
             metric = i;
+            comparing = false;
             view("Overview");
             el("metrics").children[i].focus({ preventScroll: true });
           };
@@ -856,51 +976,33 @@
           heading = models ? "Model" : "Application";
         let rows = Object.entries(models ? r.Models : r.Apps).sort((a, b) => val(b[1], 0) - val(a[1], 0));
         if (page === "Overview") rows = rows.slice(0, 4);
+
+        const estimates = models ? r.ModelValues : r.AppValues;
+        const summary = rows.length
+          ? `<span class="summary">Est. value &nbsp;${valueTag(r.Value)}</span>`
+          : "";
+        const title = `<div class="line hdr"><h2>Usage by ${heading.toLowerCase()}</h2>${summary}${page === "Overview" && rows.length ? '<button id="all" class="action">View all →</button>' : ""}</div>`;
+        const head = `<div class="row label"><span>${heading}</span><span>Share</span><span>Input</span><span>Output</span><span>Total</span><span>Token value</span><span style="text-align:left">Breakdown</span></div>`;
+        const lines = rows
+          .map(([name, a]) => {
+            const share = (100 * val(a, 0)) / val(r.Total, 0);
+            const badge = icon(models ? "Models" : appMarks.get(name) || "Applications");
+            const nums = [a.Input, a.Output, val(a, 0)]
+              .map(
+                (n, j) =>
+                  `<span style="font-weight:${j === 2 ? 650 : 400}" title="${exact(n)}">${short(n)}</span>`,
+              )
+              .join("");
+            const price = valueTag(estimates?.[name], models ? r.Rates?.[name] : null);
+            return `<div class="row"><span title="${esc(name)}" class="app"><b>${badge}</b><span>${esc(name)}</span></span><span>${share.toFixed(1)}%</span>${nums}${price}${breakdown(a)}</div>`;
+          })
+          .join("");
         el("ranking").innerHTML =
-          '<div class="line hdr"><h2>Usage by ' +
-          heading.toLowerCase() +
-          "</h2>" +
-          (page === "Overview" ? '<button id="all" class="action">View all  →</button>' : "") +
-          "</div>" +
+          title +
           (rows.length
-            ? '<div class="table"><div class="row label"><span>' +
-              heading +
-              '</span><span style="text-align:left">Share</span><span>Input</span><span>Output</span><span>Total</span></div>'
-            : "<p>No activity measured in this period.</p>") +
-          rows
-            .map(([name, a], i) => {
-              const share = (100 * val(a, 0)) / val(r.Total, 0);
-              return (
-                '<div class="row"><span title="' +
-                esc(name) +
-                '" class="app"><b>' +
-                icon(models ? "Models" : appMarks.get(name) || "Applications") +
-                "</b><span>" +
-                esc(name) +
-                '</span></span><div class="share"><div class="track"><i style="--tone:' +
-                (i === 0 ? "var(--blue)" : "var(--iris)") +
-                ";width:" +
-                share +
-                '%"></i></div><span>' +
-                share.toFixed(1) +
-                "%</span></div>" +
-                [a.Input, a.Output, val(a, 0)]
-                  .map(
-                    (n, j) =>
-                      '<span style="font-weight:' +
-                      (j === 2 ? 650 : 400) +
-                      '" title="' +
-                      exact(n) +
-                      '">' +
-                      short(n) +
-                      "</span>",
-                  )
-                  .join("") +
-                "</div>"
-              );
-            })
-            .join("") +
-          (rows.length ? "</div>" : "");
+            ? `<div class="table">${head}${lines}</div>${legend(r.Value)}`
+            : "<p>No activity measured in this period.</p>");
+
         if (el("all")) el("all").onclick = () => view("Applications");
         if (page === "Overview") plot();
       }
@@ -910,24 +1012,29 @@
           graph = el("graph"),
           width = graph.clientWidth,
           height = graph.clientHeight;
-        const top = 34,
+        const top = comparing ? 14 : 34,
           h = height - top - 28,
           left = 52,
           w = width - left - 9,
           step = w / r.Bins.length;
         const visible = r.Bins.slice(0, r.Visible);
-        const vals = visible.map((b) => val(b));
+        const vals = visible.map((b) => val(b, comparing ? 0 : metric));
         const peak = Math.max(0, ...vals),
           peakIdx = vals.lastIndexOf(peak);
         const focus = active >= 0 && active < vals.length;
         const selected = focus ? active : peakIdx;
-        el("metric").textContent = metrics[metric][1];
+        const tone = metrics[metric][2];
+        el("trend").style.cssText = colorStyle(comparing ? 0 : metric);
+        el("metric").classList.toggle("compare", comparing);
+        el("metric").textContent = comparing ? "Token trends" : metrics[metric][1];
         el("range").textContent =
           period === 0
             ? "Hourly  ·  Local time"
             : (period === 3 ? "Monthly" : "Daily") + "  ·  " + r.Bins[0].Label + " – " + r.Bins.at(-1).Label;
-        mark(el("bars"), columns);
-        mark(el("line"), !columns);
+        if (comparing) el("range").textContent = "100% = each metric’s peak";
+        mark(el("bars"), !comparing && columns);
+        mark(el("line"), !comparing && !columns);
+        mark(el("compare"), comparing);
         el("zone").textContent = r.Undated ? short(r.Undated) + " undated tokens in totals only" : "";
         if (!peak) {
           graph.innerHTML = '<div class="empty">No dated readings for this metric.</div>';
@@ -942,15 +1049,15 @@
         let svg = `<svg role="presentation" viewBox="0 0 ${width} ${height}">
           <defs>
            <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
-             <stop stop-color="#2563eb" stop-opacity=".19"/><stop offset="1" stop-color="#2563eb" stop-opacity=".006"/>
+             <stop stop-color="${tone}" stop-opacity=".19"/><stop offset="1" stop-color="${tone}" stop-opacity=".006"/>
            </linearGradient>
            <linearGradient id="column" x1="0" y1="0" x2="0" y2="1">
-             <stop stop-color="#7299fa"/><stop offset="1" stop-color="#a2bdfd"/>
+             <stop stop-color="${tone}" stop-opacity=".74"/><stop offset="1" stop-color="${tone}" stop-opacity=".4"/>
            </linearGradient>
           </defs>`;
         for (let n = 0; n <= 4; n++) {
           const gy = top + (n * h) / 4;
-          svg += `<text x="42" y="${gy + 4}" text-anchor="end">${short((ceiling * (4 - n)) / 4)}</text>
+          svg += `<text x="42" y="${gy + 4}" text-anchor="end">${comparing ? (4 - n) * 25 + "%" : short((ceiling * (4 - n)) / 4)}</text>
             <path d="M${left} ${gy}h${w}" stroke="#dfe5f1" stroke-dasharray="${n === 4 ? "none" : "3 4"}"/>`;
         }
         const ticks = Math.min(r.Bins.length, Math.max(2, Math.min(8, Math.floor(w / 72))));
@@ -959,36 +1066,54 @@
           const tx = Math.max(left + 22, Math.min(left + w - 22, left + (i + 0.5) * step));
           svg += `<text x="${tx}" y="${height - 5}" text-anchor="middle" class="${i === selected ? "current" : ""}">${esc(r.Bins[i].Label)}</text>`;
         }
-        if (columns) {
+        if (comparing) {
+          svg += `<path d="M${x} ${top}V${top + h}" stroke="var(--muted)" stroke-opacity=".45" stroke-dasharray="3 3"/>`;
+          metrics.forEach((m, k) => {
+            const v = visible.map((b) => val(b, k)),
+              high = Math.max(0, ...v);
+            if (!high) return;
+            const series = pts.map(([px], i) => [px, top + h * (1 - v[i] / high)]);
+            const dash = k === 1 ? "7 5" : k === 3 ? "2 5" : "none";
+            svg += `<path class="series" d="${graphPath(series)}" fill="none" stroke="${m[2]}" stroke-width="${k === 0 ? 3 : 2}" stroke-linecap="round" stroke-dasharray="${dash}"/>
+            <circle cx="${x}" cy="${series[selected][1]}" r="4" fill="${m[2]}" stroke="white" stroke-width="1.5"/>`;
+          });
+        } else if (columns) {
           const bw = Math.min(45, 0.48 * step);
           pts.forEach(([cx, cy], i) => {
-            svg += `<rect x="${cx - bw / 2}" y="${cy}" width="${bw}" height="${top + h - cy}" rx="${Math.min(6, bw / 4)}" fill="${i === selected ? "#2563eb" : "url(#column)"}"/>`;
+            svg += `<rect x="${cx - bw / 2}" y="${cy}" width="${bw}" height="${top + h - cy}" rx="${Math.min(6, bw / 4)}" fill="${i === selected ? tone : "url(#column)"}"/>`;
           });
         } else {
           const path = graphPath(pts);
           svg += `<path d="${path} L${pts.at(-1)[0]} ${top + h} L${pts[0][0]} ${top + h} Z" fill="url(#wash)"/>
-            <path d="${path}" stroke="#2563eb" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-            <path d="M${x} ${y}V${top + h}" stroke="#2563eb" stroke-opacity=".52" stroke-dasharray="3 3"/>
-            <circle cx="${x}" cy="${y}" r="10" fill="#2563eb" opacity=".13"/>
-            <circle cx="${x}" cy="${y}" r="5" stroke="white" stroke-width="2" fill="#2563eb"/>`;
+            <path d="${path}" stroke="${tone}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <path d="M${x} ${y}V${top + h}" stroke="${tone}" stroke-opacity=".52" stroke-dasharray="3 3"/>
+            <circle cx="${x}" cy="${y}" r="10" fill="${tone}" opacity=".13"/>
+            <circle cx="${x}" cy="${y}" r="5" stroke="white" stroke-width="2" fill="${tone}"/>`;
         }
         svg += "</svg>";
-        graph.setAttribute(
-          "aria-label",
-          metrics[metric][1] + ". " + visible.map((b, k) => b.Label + " " + exact(vals[k])).join(", "),
-        );
+
+        const description = visible
+          .map(
+            (b) =>
+              b.Label +
+              " " +
+              (comparing ? metrics.map((m, k) => m[1] + " " + exact(val(b, k))).join(", ") : exact(val(b))),
+          )
+          .join(". ");
+        graph.setAttribute("aria-label", el("metric").textContent + ". " + description);
         if (focus) {
-          const position = Math.max(0, Math.min(width - 213, x > left + w / 2 ? x - 231 : x + 18));
+          const position = Math.max(0, Math.min(width - 236, x > left + w / 2 ? x - 254 : x + 18));
+          const reading = visible[selected];
           svg +=
-            `<div id="tooltip" style="left:${position}px"><b>${esc(visible[selected].Label)}</b>` +
+            `<div id="tooltip" style="left:${position}px"><div class="tip-head"><b>${esc(reading.Label)}</b><span>Est. ${valueTag(reading.Value)}</span></div>` +
             metrics
               .map(
                 (m, k) =>
-                  `<div style="color:${k === metric ? "var(--primary)" : "var(--ink)"}">${m[1]}<b>${exact(val(visible[selected], k))}</b></div>`,
+                  `<div><span class="tag" style="${colorStyle(k)}">${m[1]}</span><b>${exact(val(reading, k))}</b></div>`,
               )
               .join("") +
             "</div>";
-        } else {
+        } else if (!comparing) {
           const px = Math.min(left + w - 60, Math.max(left + 60, x));
           svg += `<div id="peak" style="left:${px}px;top:${y - 22}px" aria-label="Peak ${exact(peak)}">${esc(visible[peakIdx].Label)}<b>${short(peak)}</b></div>`;
         }

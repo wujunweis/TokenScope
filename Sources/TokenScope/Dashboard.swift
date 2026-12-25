@@ -17,6 +17,7 @@ struct Dashboard: View {
     @ObservedObject var monitor: Monitor
     @State private var page = Page.overview
     @State private var metric = Metric.total
+    @AppStorage("activity.comparing") private var comparing = true
     private var summary: Summary { monitor.summary }
     private var measured: Int { monitor.snapshot.health.filter { $0.records > 0 }.count }
 
@@ -43,8 +44,8 @@ struct Dashboard: View {
                                 else {
                                     metrics
                                     if page == .overview {
-                                        Activity(summary: summary, period: monitor.period, metric: metric)
-                                            .frame(height: min(440, max(260, geometry.size.height * 0.51)))
+                                        Activity(summary: summary, period: monitor.period, metric: metric, comparing: $comparing)
+                                            .frame(height: min(440, max(260, geometry.size.height * 0.48)))
                                     }
                                     ranking
                                 }
@@ -149,31 +150,32 @@ struct Dashboard: View {
     private var metrics: some View {
         HStack(spacing: 12) {
             ForEach(Metric.allCases, id: \.self) { item in
-                let selected = page == .overview && metric == item
+                let selected = page == .overview && (comparing || metric == item)
                 let value = item.value(summary.total)
                 Button {
                     metric = item
+                    comparing = false
                     page = .overview
                 } label: {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text(item.rawValue).font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(selected ? Ink.accent : Ink.muted)
+                                .foregroundStyle(item.labelColor)
                             Spacer()
-                            if selected { Circle().fill(Ink.blue).frame(width: 7, height: 7) }
+                            if selected { Circle().fill(item.tone).frame(width: 7, height: 7) }
                         }
                         HStack(spacing: 6) {
                             Text(summary.count > 0 ? value.short : "—")
                                 .font(.system(size: 25, weight: .semibold)).tracking(-0.5).monospacedDigit()
                                 .lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 0)
-                            Sparkline(series: Series(summary, metric: item), color: selected ? Ink.blue : Ink.periwinkle)
+                            Sparkline(series: Series(summary, metric: item), color: item.tone)
                         }
                     }.padding(.horizontal, 15).padding(.vertical, 14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .surface(radius: 13, edge: selected ? Ink.blue : Ink.line)
+                        .surface(radius: 13, edge: selected ? item.tone : Ink.line)
                         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .strokeBorder(selected ? Ink.blue : .clear, lineWidth: 1.6))
+                            .strokeBorder(selected ? item.tone : .clear, lineWidth: 1.6))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).help("Plot " + item.rawValue.lowercased() + " · " + value.formatted())
                 .accessibilityLabel(item.rawValue).accessibilityValue(value.formatted())
@@ -184,6 +186,7 @@ struct Dashboard: View {
 
     private var ranking: some View {
         let models = page == .models
+        let estimates = models ? summary.modelValues : summary.appValues
         let sorted = (models ? summary.models : summary.apps).sorted {
             $0.value.total == $1.value.total ? $0.key < $1.key : $0.value.total > $1.value.total
         }
@@ -191,6 +194,12 @@ struct Dashboard: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(models ? "Usage by model" : "Usage by application").sectionTitle()
+                if !rows.isEmpty {
+                    HStack(spacing: 5) {
+                        Text("Est. value").foregroundStyle(Ink.muted)
+                        ValueLabel(estimate: summary.value)
+                    }.font(.system(size: 12))
+                }
                 Spacer()
                 if page == .overview && !rows.isEmpty {
                     Button { page = .apps } label: {
@@ -207,11 +216,13 @@ struct Dashboard: View {
             } else {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
-                        Text(models ? "Model" : "Application").frame(width: 182, alignment: .leading)
-                        Text("Share").frame(maxWidth: .infinity, alignment: .leading)
+                        Text(models ? "Model" : "Application").frame(width: 160, alignment: .leading)
+                        Text("Share").frame(width: 50, alignment: .trailing)
                         ForEach(["Input", "Output", "Total"], id: \.self) { name in
-                            Text(name).frame(width: 76, alignment: .trailing)
+                            Text(name).frame(width: 62, alignment: .trailing)
                         }
+                        Text("Token value").frame(width: 90, alignment: .trailing)
+                        Text("Breakdown").frame(maxWidth: .infinity, alignment: .leading)
                     }.font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.muted)
                         .padding(.horizontal, 16).frame(height: 33).background(Ink.sidebar)
                     ForEach(rows.indices, id: \.self) { i in
@@ -222,29 +233,35 @@ struct Dashboard: View {
                             HStack(spacing: 9) {
                                 SourceMark(name: row.key, models: models)
                                 Text(row.key).lineLimit(1).help(row.key).fontWeight(.medium)
-                            }.frame(width: 182, alignment: .leading)
-                            HStack(spacing: 8) {
-                                GeometryReader { g in
-                                    Capsule().fill(Ink.track).overlay(alignment: .leading) {
-                                        Capsule().fill(i == 0 ? Ink.blue : Ink.periwinkle)
-                                            .frame(width: max(1, fraction * g.size.width))
-                                    }
-                                }.frame(maxWidth: 135).frame(height: 4)
-                                Text(fraction.formatted(.percent.precision(.fractionLength(1))))
-                                    .foregroundStyle(Ink.muted).frame(width: 49, alignment: .trailing)
-                            }.frame(maxWidth: .infinity, alignment: .leading)
+                            }.frame(width: 160, alignment: .leading)
+                            Text(fraction.formatted(.percent.precision(.fractionLength(1))))
+                                .foregroundStyle(Ink.muted).frame(width: 50, alignment: .trailing)
                             number(row.value.input)
                             number(row.value.output)
                             number(row.value.total).fontWeight(.semibold)
+                            ValueLabel(estimate: estimates[row.key] ?? TokenValue(), model: models ? row.key : nil)
+                                .frame(width: 90, alignment: .trailing)
+                            Breakdown(amount: row.value)
                         }.font(.system(size: 12)).monospacedDigit().frame(height: 46).padding(.horizontal, 16)
                     }
                 }.clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous)).surface(radius: 13)
+                HStack(spacing: 10) {
+                    Text(summary.value.unpriced > 0 ? "USD estimate · * Partial · — No rate" : "Estimated USD at standard API rates")
+                        .foregroundStyle(Ink.muted)
+                    Spacer()
+                    ForEach([Metric.input, .cached, .output], id: \.self) { m in
+                        HStack(spacing: 4) {
+                            Circle().fill(m.tone).frame(width: 7, height: 7)
+                            Text(m == .input ? "Uncached input" : m.rawValue).foregroundStyle(Ink.muted)
+                        }
+                    }
+                }.font(.system(size: 11))
             }
         }
     }
 
     private func number(_ value: Int64) -> some View {
-        Text(value.short).help(value.formatted()).frame(width: 76, alignment: .trailing)
+        Text(value.short).help(value.formatted()).frame(width: 62, alignment: .trailing)
     }
     private var coverage: some View {
         VStack(alignment: .leading, spacing: 14) {

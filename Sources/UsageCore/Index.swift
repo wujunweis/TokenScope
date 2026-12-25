@@ -19,6 +19,7 @@ private struct Entry: Codable {
     let version: Version
     let samples: [Sample]
     let skipped: Int
+    var includesWriteCounters: Bool? = nil
 }
 
 public final class UsageIndex {
@@ -62,7 +63,8 @@ public final class UsageIndex {
                 if file.source == .cursor, entries[id] != nil, Date().timeIntervalSince(lastCursorRead) < 300 { continue }
                 let location = cache.appendingPathComponent(id + ".json")
                 if entries[id] == nil, let data = try? Data(contentsOf: location),
-                   let saved = try? JSONDecoder().decode(Entry.self, from: data), saved.version == version {
+                   let saved = try? JSONDecoder().decode(Entry.self, from: data), saved.version == version,
+                   saved.includesWriteCounters == true || ![Source.codex, .claude, .openCode, .imported].contains(file.source) {
                     entries[id] = saved
                     dirty = true
                     continue
@@ -70,7 +72,7 @@ public final class UsageIndex {
                 let decoder = UsageDecoder(source: file.source, fileID: id, clock: clock)
                 try decoder.read(file.url)
                 if file.source == .cursor { lastCursorRead = Date() }
-                let entry = Entry(version: version, samples: Array(decoder.rows.values), skipped: decoder.rejected)
+                let entry = Entry(version: version, samples: Array(decoder.rows.values), skipped: decoder.rejected, includesWriteCounters: true)
                 entries[id] = entry
                 dirty = true
                 if let blob = try? JSONEncoder().encode(entry) {

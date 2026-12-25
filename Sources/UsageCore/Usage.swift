@@ -57,6 +57,7 @@ public struct Sample: Codable, Sendable {
     public let app: String
     public let model: String
     public let amount: Amount
+    var writes: CacheWrites? = nil
 }
 
 public struct Health: Sendable {
@@ -97,6 +98,10 @@ public struct Summary {
     public var apps = [String: Amount]()
     public var models = [String: Amount]()
     public var bins = [(date: Date, amount: Amount)]()
+    public private(set) var value = TokenValue()
+    public private(set) var appValues = [String: TokenValue]()
+    public private(set) var modelValues = [String: TokenValue]()
+    public private(set) var binValues = [TokenValue]()
     public var undated: Int64 = 0
     public var count = 0
 
@@ -104,16 +109,24 @@ public struct Summary {
         let start = period.start(at: now, calendar: calendar)
         let unit: Calendar.Component = period == .today ? .hour : (period == .all ? .month : .day)
         var chart: [Date: Amount] = [:]
+        var prices = [Date: TokenValue]()
         for s in snapshot.samples {
+            var interval: Date?
             if let date = s.date {
                 guard date <= now, date >= (start ?? .distantPast) else { continue }
                 if let bucket = calendar.dateInterval(of: unit, for: date)?.start {
+                    interval = bucket
                     chart[bucket, default: Amount()] = (chart[bucket] ?? Amount()) + s.amount
                 }
             } else {
                 guard period == .all else { continue }
                 undated += s.amount.total
             }
+            let estimate = TokenValue(s)
+            if let interval { prices[interval, default: TokenValue()] += estimate }
+            value += estimate
+            appValues[s.app, default: TokenValue()] += estimate
+            modelValues[s.model, default: TokenValue()] += estimate
             apps[s.app] = (apps[s.app] ?? Amount()) + s.amount
             models[s.model] = (models[s.model] ?? Amount()) + s.amount
             total = total + s.amount
@@ -123,18 +136,21 @@ public struct Summary {
         var cursor = start ?? chart.keys.min() ?? calendar.dateInterval(of: .month, for: now)!.start
         while cursor < end && bins.count < 1500 {
             bins.append((cursor, chart[cursor] ?? Amount()))
+            binValues.append(prices[cursor] ?? TokenValue())
             guard let next = calendar.date(byAdding: unit, value: 1, to: cursor) else { break }
             cursor = next
         }
     }
 
     public var csv: String {
-        var lines = ["application,input_including_cache,output,cached_subset,total"]
+        var lines = ["application,input_including_cache,output,cached_subset,total,estimated_usd,unpriced_tokens"]
         for name in apps.keys.sorted() {
             guard let amount = apps[name] else { continue }
             let safe = "=+-@".contains(name.first ?? " ") ? "'" + name : name
             let cell = "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-            lines.append("\(cell),\(amount.input),\(amount.output),\(amount.cached),\(amount.total)")
+            let estimate = appValues[name] ?? TokenValue()
+            let usd = estimate.priced == 0 ? "" : String(format: "%.8f", locale: Locale(identifier: "en_US_POSIX"), estimate.usd)
+            lines.append("\(cell),\(amount.input),\(amount.output),\(amount.cached),\(amount.total),\(usd),\(estimate.unpriced)")
         }
         return lines.joined(separator: "\n") + "\n"
     }

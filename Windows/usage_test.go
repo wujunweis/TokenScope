@@ -105,7 +105,7 @@ func TestImportRefreshAndExport(t *testing.T) {
 		t.Fatal("unexpected display payload")
 	}
 	var out bytes.Buffer
-	if err := exportCSV(&out, data.Reports[0]); err != nil || !strings.Contains(out.String(), "'=demo · Import,100,60,100,160\r\n") {
+	if err := exportCSV(&out, data.Reports[0]); err != nil || !strings.Contains(out.String(), "'=demo · Import,100,60,100,160,,160\r\n") {
 		t.Fatal(out.String(), err)
 	}
 	if err := os.Remove(file); err != nil {

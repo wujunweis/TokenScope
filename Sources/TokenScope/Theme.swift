@@ -68,3 +68,72 @@ struct SourceMark: View {
             .accessibilityHidden(true)
     }
 }
+
+extension Metric {
+    var tone: Color {
+        switch self {
+        case .total: return Ink.blue
+        case .input: return Ink.rgb(0x00877A)
+        case .output: return Ink.rgb(0xE36B14)
+        case .cached: return Ink.rgb(0x8654DD)
+        }
+    }
+
+    var labelColor: Color {
+        switch self {
+        case .total: return Ink.accent
+        case .input: return Ink.rgb(0x00695F)
+        case .output: return Ink.rgb(0xAD4708)
+        case .cached: return Ink.rgb(0x6D35BD)
+        }
+    }
+}
+
+extension TokenValue {
+    var display: String {
+        guard priced > 0 else { return "—" }
+        let amount = usd < 0.01 ? "<$0.01" : usd.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")))
+        return amount + (unpriced > 0 ? "*" : "")
+    }
+
+    func detail(model: String? = nil) -> String {
+        guard priced > 0 else { return "No verified rate for this model. Excluded from estimated value." }
+        var text = "Estimated USD at standard API rates for \(priced.formatted()) tokens."
+        if unpriced > 0 { text += " \(unpriced.formatted()) tokens have no verified rate." }
+        if let model, let rate = TokenRate.lookup(model) {
+            text += "\nPer million tokens · Input $\(rate.input) · Cache read $\(rate.read) · Output $\(rate.output)"
+        }
+        return text
+    }
+}
+
+struct ValueLabel: View {
+    let estimate: TokenValue
+    var model: String? = nil
+
+    var body: some View {
+        Text(estimate.display).fontWeight(.semibold).monospacedDigit()
+            .foregroundStyle(estimate.priced > 0 ? Ink.success : Ink.muted)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .help(estimate.detail(model: model))
+    }
+}
+
+struct Breakdown: View {
+    let amount: Amount
+    private var detail: String {
+        "Uncached input \((amount.input - amount.cached).formatted()) · Cache reads \(amount.cached.formatted()) · Output \(amount.output.formatted())"
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let unit = geo.size.width / CGFloat(max(1, amount.total))
+            HStack(spacing: 0) {
+                Rectangle().fill(Metric.input.tone).frame(width: unit * CGFloat(amount.input - amount.cached))
+                Rectangle().fill(Metric.cached.tone).frame(width: unit * CGFloat(amount.cached))
+                Rectangle().fill(Metric.output.tone).frame(width: unit * CGFloat(amount.output))
+            }.clipShape(Capsule())
+        }.frame(height: 7).padding(.vertical, 8).contentShape(Rectangle())
+            .help(detail).accessibilityElement().accessibilityLabel(detail)
+    }
+}
