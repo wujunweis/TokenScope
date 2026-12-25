@@ -42,9 +42,19 @@ func (t *trayIcon) remove() {
 	}
 }
 
+// Borrow the small icon registered by WebView2 for the dashboard window.
+func windowIcon(hwnd uintptr) uintptr {
+	const smallIcon = ^uintptr(33) // GCLP_HICONSM (-34)
+	icon, _, _ := user32.NewProc("GetClassLongPtrW").Call(hwnd, smallIcon)
+	return icon
+}
+
 func createTray(hwnd uintptr) *trayIcon {
 	const callback = 0x8000 + 10
-	icon, _, _ := user32.NewProc("LoadIconW").Call(0, 32512)
+	icon := windowIcon(hwnd)
+	if icon == 0 {
+		icon, _, _ = user32.NewProc("LoadIconW").Call(0, 32512)
+	}
 	t := &trayIcon{window: hwnd, id: 1, flags: 7, event: callback, icon: icon}
 	t.size = uint32(unsafe.Sizeof(*t))
 	t.setTip("TokenScope")

@@ -15,6 +15,7 @@ Use Go 1.25 or later and Python 3.10 or later. Run these commands from the repos
 ```sh
 cd Windows
 go mod verify
+go generate icon.go
 go vet ./...
 go test ./...
 cd ..

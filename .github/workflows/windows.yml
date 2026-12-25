@@ -28,6 +28,8 @@ jobs:
           cache-dependency-path: Windows/go.sum
       - name: Verify dependencies
         run: go mod verify
+      - name: Embed the application icon
+        run: go generate icon.go
       - name: Vet desktop and readers
         run: go vet ./...
       - name: Test readers and the WebView2 dashboard

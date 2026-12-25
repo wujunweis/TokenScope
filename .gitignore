@@ -11,3 +11,4 @@
 *.zip
 .env*
 *.exe
+/Windows/tokenscope_windows_*.syso

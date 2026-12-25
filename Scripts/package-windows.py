@@ -72,5 +72,6 @@ def package(arch, name, machine):
 
 
 if __name__ == "__main__":
+    go(os.environ, "generate", "icon.go")
     package("amd64", "x64", 0x8664)
     package("arm64", "arm64", 0xAA64)

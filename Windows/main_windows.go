@@ -160,7 +160,7 @@ func createDashboard(profile string) (webview.WebView, error) {
 	}
 	view := webview.NewWithOptions(webview.WebViewOptions{
 		DataPath: profile, AutoFocus: true,
-		WindowOptions: webview.WindowOptions{Title: "TokenScope", Width: 1070, Height: 820, Center: true},
+		WindowOptions: webview.WindowOptions{Title: "TokenScope", IconId: appIconID, Width: 1070, Height: 820, Center: true},
 	})
 	if view == nil {
 		return nil, errors.New("Could not open the TokenScope window.")

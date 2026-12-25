@@ -32,6 +32,9 @@ func TestWindowsDashboard(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer view.Destroy()
+	if windowIcon(uintptr(view.Window())) == 0 {
+		t.Fatal("missing window and notification area icon")
+	}
 	now := time.Now()
 	rows := []sample{{App: "Example", Model: "Demo", At: now.Unix(), counts: counts{90000, 73, 50000}}}
 	payload, err := json.Marshal(build(rows, []health{{Source: "Example", Records: 1}}, now))
