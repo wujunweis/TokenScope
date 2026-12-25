@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+.DS_Store
+*.xcuserstate
+*.xcuserdata/
+*.app/
+*.log
+*.jsonl
+*.sqlite*
+*.csv
+*.zip
+.env*
