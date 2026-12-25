@@ -1,33 +1,6 @@
 import SwiftUI
 import UsageCore
 
-extension Metric {
-    var tone: Color {
-        switch self {
-        case .total: return Ink.accent
-        case .input: return Color(red: 0.16, green: 0.38, blue: 0.77)
-        case .output: return Color(red: 0.77, green: 0.33, blue: 0.06)
-        case .cached: return Color(red: 0.44, green: 0.31, blue: 0.73)
-        }
-    }
-    var glow: Color {
-        switch self {
-        case .total: return Ink.mint
-        case .input: return Color(red: 0.41, green: 0.77, blue: 1)
-        case .output: return Color(red: 1, green: 0.68, blue: 0.36)
-        case .cached: return Color(red: 0.78, green: 0.69, blue: 1)
-        }
-    }
-    var icon: String {
-        switch self {
-        case .total: return "sum"
-        case .input: return "arrow.down.left"
-        case .output: return "arrow.up.right"
-        case .cached: return "bolt.fill"
-        }
-    }
-}
-
 private func curve(_ points: [CGPoint]) -> Path {
     Path { p in
         guard let first = points.first else { return }
@@ -62,8 +35,6 @@ struct Activity: View {
     let metric: Metric
     @AppStorage("activity.columns") private var columns = false
     @State private var hovered: Int?
-    private var series: Series { Series(summary, metric: metric) }
-    private var tint: Color { metric.glow }
 
     private func label(_ i: Int) -> String {
         let date = summary.bins[i].date
@@ -74,153 +45,160 @@ struct Activity: View {
         }
     }
 
+    private var subtitle: String {
+        guard let start = summary.bins.first?.date, let end = summary.bins.last?.date else { return "" }
+        switch period {
+        case .today: return "Hourly  ·  " + start.formatted(.dateTime.month().day())
+        case .all: return "Monthly  ·  " + start.formatted(.dateTime.month().year()) + " – " + end.formatted(.dateTime.month().year())
+        default: return "Daily  ·  " + start.formatted(.dateTime.month().day()) + " – " + end.formatted(.dateTime.month().day())
+        }
+    }
+
     private func toggle(_ bars: Bool) -> some View {
-        Button { columns = bars } label: {
-            Image(systemName: bars ? "chart.bar.fill" : "chart.xyaxis.line")
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 32, height: 24)
-                .foregroundStyle(columns == bars ? Ink.sidebar : .white.opacity(0.76))
-                .background(columns == bars ? tint : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        let selected = columns == bars
+        return Button { columns = bars } label: {
+            HStack(spacing: 5) {
+                Image(systemName: bars ? "chart.bar.fill" : "chart.xyaxis.line")
+                Text(bars ? "Bar" : "Line")
+            }.font(.system(size: 12, weight: .medium))
+                .frame(width: 60, height: 26)
+                .foregroundStyle(selected ? Ink.accent : Ink.muted)
+                .background(selected ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .shadow(color: Ink.text.opacity(selected ? 0.09 : 0), radius: 2, y: 1)
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).help(bars ? "Bar chart" : "Line chart")
-        .accessibilityLabel(bars ? "Bar chart" : "Line chart")
-        .accessibilityValue(columns == bars ? "Selected" : "Available")
+        }.buttonStyle(.plain).accessibilityLabel(bars ? "Bar chart" : "Line chart")
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     var body: some View {
-        let data = series
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 11) {
-                Text("Token activity").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                Text(metric.rawValue).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
-                    .padding(.horizontal, 9).padding(.vertical, 4).background(tint.opacity(0.12),in: Capsule())
+        let data = Series(summary, metric: metric)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text(metric.rawValue).sectionTitle()
+                Text(subtitle).font(.system(size: 12)).foregroundStyle(Ink.muted)
+                    .lineLimit(1).minimumScaleFactor(0.85).help("Local time")
                 Spacer()
-                if let peak = data.peak {
-                    Text("Peak  \(data.values[peak].short)  ·  \(label(peak))")
-                        .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(.white.opacity(0.80))
-                }
-                HStack(spacing: 1) { toggle(false); toggle(true) }
-                    .padding(3).background(.white.opacity(0.10),in: RoundedRectangle(cornerRadius: 8))
+                HStack(spacing: 2) { toggle(false); toggle(true) }
+                    .padding(3).background(Ink.track, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Ink.line))
             }
-            if data.peak == nil {
-                Text(summary.undated > 0 ? "Only undated records are available." : "No \(metric.rawValue.lowercased()) recorded in this period.")
-                    .font(.callout).foregroundStyle(.white.opacity(0.78)).frame(maxWidth: .infinity).frame(height: 174)
+            if let peak = data.peak {
+                plot(data, peak: peak)
             } else {
-                plot(data)
+                Text("No dated readings for this metric.")
+                    .foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            HStack(spacing: 5) {
-                Image(systemName: "clock")
-                Text(summary.undated > 0 ? "\(summary.undated.formatted()) undated tokens included in totals only." : "Local time")
-                Spacer()
-                if let i = hovered, data.values.indices.contains(i) {
-                    Text("\(label(i))   ·   \(data.values[i].formatted()) \(metric.rawValue.lowercased())")
-                        .monospacedDigit().foregroundStyle(tint)
-                } else {
-                    Text("Select a metric above to change the scale")
-                }
-            }.font(.caption).foregroundStyle(.white.opacity(0.72))
-        }.padding(.horizontal, 21).padding(.vertical, 17)
-        .background(LinearGradient(colors: [Color(red: 0.076, green: 0.16, blue: 0.21),
-              Color(red: 0.076,green: 0.143,blue: 0.21), Color(red: 0.063,green: 0.12,blue: 0.175)],
-              startPoint: .topLeading,endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17))
-        .onChange(of: period) { _, _ in hovered = nil }
+            if summary.undated > 0 {
+                Text("\(summary.undated.formatted()) undated tokens included in totals only.")
+                    .font(.caption).foregroundStyle(Ink.muted)
+            }
+        }.padding(.horizontal, 20).padding(.vertical, 16).surface()
+            .onChange(of: period) { _, _ in hovered = nil }
+            .onChange(of: metric) { _, _ in hovered = nil }
     }
 
-    private func plot(_ data: Series) -> some View {
+    private func plot(_ data: Series, peak: Int) -> some View {
         GeometryReader { geometry in
-            let width = geometry.size.width - 49
-            let height = geometry.size.height - 32
+            let left: CGFloat = 49
+            let top: CGFloat = 32
+            let width = max(1, geometry.size.width - left - 9)
+            let height = max(1, geometry.size.height - top - 29)
             let stride = width / CGFloat(max(data.slots, 1))
-            let points = data.values.enumerated().map { i,value in
-                CGPoint(x: (CGFloat(i) + 0.5) * stride, y: height * (1 - CGFloat(value) / CGFloat(data.ceiling)))
+            let points = data.values.enumerated().map { i, value in
+                CGPoint(x: left + (CGFloat(i) + 0.5) * stride, y: top + height * (1 - CGFloat(value) / CGFloat(data.ceiling)))
             }
+            let selection = hovered.flatMap { points.indices.contains($0) ? $0 : nil }
+            let active = selection ?? peak
             ZStack(alignment: .topLeading) {
                 ForEach(0...4, id: \.self) { n in
-                    let y = CGFloat(n) * height / 4
+                    let y = top + CGFloat(n) * height / 4
                     Text(Int64(data.ceiling * Double(4-n) / 4).short)
-                        .font(.system(size: 10, weight: .medium)).monospacedDigit().foregroundStyle(.white.opacity(0.64))
-                        .frame(width: 40,alignment: .trailing).position(x: 20, y: y + 7)
+                        .font(.system(size: 11)).monospacedDigit().foregroundStyle(Ink.muted)
+                        .frame(width: 44, alignment: .trailing).position(x: 17, y: y)
                     Path { p in
-                        p.move(to: CGPoint(x: 49, y: y + 7))
-                        p.addLine(to: CGPoint(x: width + 49, y: y + 7))
-                    }.stroke(.white.opacity(n == 4 ? 0.26 : 0.13),style: StrokeStyle(lineWidth: 0.75,dash: n == 4 ? [] : [3,4]))
+                        p.move(to: CGPoint(x: left, y: y))
+                        p.addLine(to: CGPoint(x: width + left, y: y))
+                    }.stroke(Ink.line, style: StrokeStyle(lineWidth: 1, dash: n == 4 ? [] : [3, 4]))
                 }
-                ForEach(data.ticks(limit: min(8, Int(width/66))), id: \.self) { i in
-                    let x = (CGFloat(i)+0.5)*stride
-                    Text(label(i)).font(.system(size: 10,weight: .medium))
-                        .foregroundStyle(hovered == i ? tint : .white.opacity(0.72))
-                        .position(x: 49 + min(width - 20,max(20,x)), y: height + 24)
+                ForEach(data.ticks(limit: min(8, Int(width / 72))), id: \.self) { i in
+                    let x = min(width - 22, max(22, (CGFloat(i) + 0.5) * stride))
+                    Text(label(i)).font(.system(size: 11, weight: i == active ? .semibold : .regular))
+                        .foregroundStyle(i == active ? Ink.accent : Ink.muted)
+                        .position(x: left + x, y: top + height + 19)
                 }
-                ZStack(alignment: .topLeading) {
-                    Canvas { ctx,_ in
-                        guard let first = points.first, let last = points.last else { return }
-                        if columns {
-                            let barWidth = min(56, stride * 0.60)
-                            for (i,p) in points.enumerated() where data.values[i] > 0 {
-                                let box = CGRect(x: p.x - barWidth/2, y: p.y, width: barWidth, height: height - p.y)
-                                ctx.fill(Path(roundedRect: box, cornerRadius: min(6, barWidth/4)),
-                                    with: .linearGradient(Gradient(colors: [tint, tint.opacity(0.40)]),
-                                        startPoint: p, endPoint: CGPoint(x: p.x,y: height)))
-                            }
-                        } else {
-                            let line = curve(points)
-                            var area = line
-                            area.addLine(to: CGPoint(x: last.x, y: height))
-                            area.addLine(to: CGPoint(x: first.x, y: height))
-                            area.closeSubpath()
-                            ctx.fill(area, with: .linearGradient(Gradient(colors: [tint.opacity(0.35),tint.opacity(0.01)]),
-                                      startPoint: .zero, endPoint: CGPoint(x: 0,y: height)))
-                            ctx.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2.6,lineCap: .round))
+                Canvas { ctx, _ in
+                    let bottom = top + height
+                    if columns {
+                        let bw = min(45, stride * 0.48)
+                        for (i, p) in points.enumerated() where data.values[i] > 0 {
+                            let box = CGRect(x: p.x - bw/2, y: p.y, width: bw, height: bottom - p.y)
+                            let bar = Path(roundedRect: box, cornerRadius: min(6, bw/4))
+                            let colors = i == active ? [Ink.blue, Ink.accent] : [Ink.rgb(0x7299FA), Ink.rgb(0xA2BDFD)]
+                            ctx.fill(bar, with: .linearGradient(Gradient(colors: colors), startPoint: p,
+                                                              endPoint: CGPoint(x: p.x, y: bottom)))
                         }
-                        for (i,p) in points.enumerated() {
-                            let highlight = i == (hovered ?? data.peak)
-                            guard highlight || (!columns && points.count <= 14) else { continue }
-                            if highlight {
-                                var guide = Path()
-                                guide.move(to: CGPoint(x:p.x,y:0))
-                                guide.addLine(to: CGPoint(x:p.x,y:height))
-                                ctx.stroke(guide,with:.color(tint.opacity(0.5)),style: StrokeStyle(lineWidth:1,dash:[3,3]))
-                                ctx.fill(Path(ellipseIn:CGRect(x:p.x-10,y:p.y-10,width:20,height:20)),with:.color(tint.opacity(0.2)))
-                            }
-                            let r: CGFloat = highlight ? 5 : 3.3
-                            let dot = Path(ellipseIn:CGRect(x:p.x-r,y:p.y-r,width:r*2,height:r*2))
-                            ctx.fill(dot,with:.color(highlight ? tint : Ink.sidebar))
-                            ctx.stroke(dot,with:.color(highlight ? .white : tint),lineWidth:1.7)
-                        }
-                    }.allowsHitTesting(false)
-                    if let i = hovered, points.indices.contains(i) {
-                        let x = points[i].x
-                        let amount = summary.bins[i].amount
-                        VStack(alignment: .leading,spacing: 5) {
-                            Text(label(i)).font(.caption.weight(.bold)).foregroundStyle(Ink.muted)
-                            ForEach(Metric.allCases, id: \.self) { m in
-                                HStack {
-                                    Text(m.rawValue)
-                                    Spacer()
-                                    Text(m.value(amount).formatted()).monospacedDigit().fontWeight(.semibold)
-                                }.foregroundStyle(metric == m ? m.tone : Ink.text)
-                            }
-                        }.font(.system(size: 11)).padding(12).frame(width: 206)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                        .shadow(color: .black.opacity(0.16),radius: 9,y: 5)
-                        .position(x: x > width/2 ? x - 120 : x + 120,y: height/2)
-                        .allowsHitTesting(false)
+                    } else if let first = points.first, let last = points.last {
+                        let line = curve(points)
+                        var area = line
+                        area.addLine(to: CGPoint(x: last.x, y: bottom))
+                        area.addLine(to: CGPoint(x: first.x, y: bottom))
+                        area.closeSubpath()
+                        ctx.fill(area, with: .linearGradient(Gradient(colors: [Ink.blue.opacity(0.19), Ink.blue.opacity(0.006)]),
+                                  startPoint: points[peak], endPoint: CGPoint(x: points[peak].x, y: bottom)))
+                        ctx.stroke(line, with: .color(Ink.blue), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
                     }
-                }
-                .frame(width: width,height: height).contentShape(Rectangle())
-                .onContinuousHover { phase in
-                    switch phase {
-                    case .active(let point):
-                        let index = Int(point.x / max(0.01, stride))
-                        hovered = points.indices.contains(index) ? index : nil
-                    case .ended: hovered = nil
+                    let point = points[active]
+                    if !columns {
+                        var guide = Path()
+                        guide.move(to: point)
+                        guide.addLine(to: CGPoint(x: point.x, y: bottom))
+                        ctx.stroke(guide, with: .color(Ink.blue.opacity(0.52)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        ctx.fill(Path(ellipseIn: CGRect(x: point.x-10, y: point.y-10, width: 20, height: 20)),
+                                 with: .color(Ink.blue.opacity(0.13)))
+                        let dot = Path(ellipseIn: CGRect(x: point.x-5, y: point.y-5, width: 10, height: 10))
+                        ctx.fill(dot, with: .color(Ink.blue))
+                        ctx.stroke(dot, with: .color(.white), lineWidth: 2)
                     }
+                }.allowsHitTesting(false)
+                if let i = selection {
+                    tooltip(i).position(x: points[i].x > left + width/2 ? points[i].x - 122 : points[i].x + 122,
+                                        y: top + height/2)
+                } else {
+                    HStack(spacing: 6) {
+                        Text(label(peak)).foregroundStyle(Ink.muted)
+                        Text(data.values[peak].short).fontWeight(.semibold).foregroundStyle(Ink.text)
+                    }.font(.system(size: 11)).monospacedDigit().padding(.horizontal, 9).padding(.vertical, 5)
+                        .surface(radius: 7)
+                        .position(x: min(left + width - 60, max(left + 60, points[peak].x)), y: points[peak].y - 22)
+                        .accessibilityLabel("Peak \(label(peak)) \(data.values[peak])")
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(metric.rawValue)
-                .accessibilityValue(data.values.indices.map { "\(label($0)) \(data.values[$0].formatted())" }.joined(separator: ", "))
-                .offset(x:49,y:7)
+            }.contentShape(Rectangle())
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let point):
+                    let index = Int(floor((point.x - left) / stride))
+                    hovered = point.y >= top - 9 && point.y <= top + height && points.indices.contains(index) ? index : nil
+                case .ended: hovered = nil
+                }
             }
-        }.frame(height:174)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(metric.rawValue)
+            .accessibilityValue(data.values.indices.map { "\(label($0)) \(data.values[$0].formatted())" }.joined(separator: ", "))
+        }
+    }
+
+    private func tooltip(_ i: Int) -> some View {
+        let amount = summary.bins[i].amount
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(label(i)).font(.caption.weight(.semibold)).foregroundStyle(Ink.muted)
+            ForEach(Metric.allCases, id: \.self) { m in
+                HStack {
+                    Text(m.rawValue)
+                    Spacer()
+                    Text(m.value(amount).formatted()).monospacedDigit().fontWeight(.semibold)
+                }.foregroundStyle(metric == m ? Ink.accent : Ink.text)
+            }
+        }.font(.system(size: 11)).padding(12).frame(width: 208).surface(radius: 12)
+            .shadow(color: Ink.text.opacity(0.09), radius: 9, y: 5).allowsHitTesting(false)
     }
 }

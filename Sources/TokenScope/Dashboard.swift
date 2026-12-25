@@ -1,32 +1,12 @@
 import SwiftUI
 import UsageCore
 
-enum Ink {
-    static let text = Color(red: 0.10, green: 0.16, blue: 0.21)
-    static let muted = Color(red: 0.34, green: 0.40, blue: 0.46)
-    static let accent = Color(red: 0.01, green: 0.46, blue: 0.40)
-    static let mint = Color(red: 0.43, green: 0.94, blue: 0.78)
-    static let sidebar = Color(red: 0.065, green: 0.13, blue: 0.16)
-    static let page = Color(red: 0.955, green: 0.966, blue: 0.97)
-    static let orange = Color(red: 0.99, green: 0.60, blue: 0.29)
-    static let lavender = Color(red: 0.46, green: 0.44, blue: 0.80)
-    static let line = Color.black.opacity(0.065)
-}
-
-private extension View {
-    func panel() -> some View {
-        padding(18).background(Color.white, in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Ink.line))
-    }
-    func sectionTitle() -> some View { font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.text) }
-}
-
 private enum Page: String, CaseIterable {
     case overview = "Overview", apps = "Applications", models = "Models", coverage = "Coverage"
     var symbol: String {
         switch self {
-        case .overview: return "square.grid.2x2.fill"
-        case .apps: return "macwindow.on.rectangle"
+        case .overview: return "rectangle.split.2x1.fill"
+        case .apps: return "square.grid.3x3"
         case .models: return "cube"
         case .coverage: return "antenna.radiowaves.left.and.right"
         }
@@ -48,7 +28,7 @@ struct Dashboard: View {
                 if !monitor.ready {
                     Spacer()
                     VStack(spacing: 15) {
-                        Image(systemName: "chart.bar.xaxis").font(.system(size: 40)).foregroundStyle(Ink.accent)
+                        Image(systemName: "waveform.path.ecg").font(.system(size: 40)).foregroundStyle(Ink.accent)
                         Text("Indexing local usage").font(.title2.weight(.semibold))
                         ProgressView(value: monitor.progress).frame(width: 290).tint(Ink.accent)
                         Text("\(Int(monitor.progress * 100))%  ·  The first scan includes historical sessions.")
@@ -56,21 +36,28 @@ struct Dashboard: View {
                     }
                     Spacer()
                 } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 15) {
-                            if page == .coverage { coverage }
-                            else {
-                                metrics
-                                if page == .overview { Activity(summary: summary, period: monitor.period, metric: metric) }
-                                ranking
-                            }
-                        }.padding(.horizontal, 26).padding(.bottom, 20)
+                    GeometryReader { geometry in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 16) {
+                                if page == .coverage { coverage }
+                                else {
+                                    metrics
+                                    if page == .overview {
+                                        Activity(summary: summary, period: monitor.period, metric: metric)
+                                            .frame(height: min(440, max(260, geometry.size.height * 0.51)))
+                                    }
+                                    ranking
+                                }
+                            }.padding(.horizontal, 24).padding(.vertical, 5)
+                        }
                     }
                 }
                 footer
-            }.background(Ink.page)
+            }
         }
         .frame(minWidth: 890, minHeight: 615)
+        .background(LinearGradient(colors: [Ink.page, Ink.page, Ink.rgb(0xEDF2FF), Ink.rgb(0xE9E6FD)],
+            startPoint: .topLeading, endPoint: .bottomTrailing))
         .foregroundStyle(Ink.text).tint(Ink.accent)
         .preferredColorScheme(.light)
         .ignoresSafeArea(.container, edges: .top)
@@ -80,62 +67,83 @@ struct Dashboard: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 10) {
-                Image(systemName: "waveform.path.ecg").font(.system(size: 19, weight: .bold))
-                    .frame(width: 33, height: 33).background(Ink.mint, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Ink.sidebar)
-                Text("TokenScope").font(.system(size: 17, weight: .bold, design: .rounded))
-            }.padding(.leading, 8).padding(.bottom, 29)
-            Text("WORKSPACE").font(.system(size: 10, weight: .bold)).tracking(1.4)
-                .foregroundStyle(.white.opacity(0.53)).padding(.leading, 12).padding(.bottom, 5)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 41, height: 41)
+                    .accessibilityHidden(true)
+                Text("TokenScope").font(.system(size: 17, weight: .bold)).tracking(-0.45)
+            }.padding(.leading, 4).padding(.bottom, 15)
             ForEach(Page.allCases, id: \.self) { p in
-                Button {
-                    page = p
-                } label: {
+                let selected = page == p
+                Button { page = p } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: p.symbol).frame(width: 20)
-                        Text(p.rawValue).font(.system(size: 13, weight: page == p ? .semibold : .regular))
+                        Image(systemName: p.symbol).font(.system(size: 14)).frame(width: 18)
+                        Text(p.rawValue).font(.system(size: 13, weight: selected ? .semibold : .medium))
                         Spacer()
                     }
-                    .padding(.horizontal, 12).frame(height: 39)
-                    .foregroundStyle(page == p ? Ink.mint : Color.white.opacity(0.80))
-                    .background(page == p ? Ink.mint.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+                    .padding(.horizontal, 12).frame(height: 38)
+                    .foregroundStyle(selected ? Ink.accent : Ink.muted)
+                    .background(selected ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Ink.line : .clear))
+                    .shadow(color: Ink.indigo.opacity(selected ? 0.06 : 0), radius: 3, y: 2)
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
             }
             Spacer()
-            VStack(alignment: .leading, spacing: 11) {
-                HStack(spacing: 7) {
-                    Image(systemName: "lock.fill").foregroundStyle(Ink.mint)
-                    Text("Local only").fontWeight(.semibold)
+            VStack(alignment: .leading, spacing: 15) {
+                Label("Local only", systemImage: "lock.shield")
+                    .foregroundStyle(Ink.indigo).fontWeight(.medium)
+                    .help("Usage stays on this Mac.")
+                Divider()
+                HStack {
+                    Text("Launch at login")
+                    Spacer()
+                    Toggle("Launch at login", isOn: Binding(get: { monitor.login }, set: { monitor.toggleLogin($0) }))
+                        .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(Ink.blue)
                 }
-                Text("Usage stays on this Mac.").font(.caption).foregroundStyle(.white.opacity(0.68))
-                Divider().overlay(.white.opacity(0.1))
-                Toggle("Launch at login", isOn: Binding(get: { monitor.login }, set: { monitor.toggleLogin($0) }))
-                    .toggleStyle(.switch).controlSize(.small).tint(Ink.accent)
                 Button { NSApp.terminate(nil) } label: { Label("Quit TokenScope", systemImage: "power") }
-                    .buttonStyle(.plain).font(.caption).foregroundStyle(.white.opacity(0.7))
-            }.padding(.horizontal, 10).padding(.bottom, 22)
+                    .buttonStyle(.plain)
+            }.font(.system(size: 12)).foregroundStyle(Ink.muted).padding(.horizontal, 10).padding(.bottom, 22)
         }
-        .padding(.horizontal, 13).padding(.top, 49)
-        .frame(width: 198).frame(maxHeight: .infinity)
-        .background(Ink.sidebar).foregroundStyle(.white)
+        .padding(.horizontal, 13).padding(.top, 35)
+        .frame(width: 194).frame(maxHeight: .infinity)
+        .background(LinearGradient(colors: [Ink.sidebar, Ink.rgb(0xEEF2FC), Ink.rgb(0xE4E5FA)],
+                                   startPoint: .top, endPoint: .bottom))
+        .overlay(alignment: .trailing) { Rectangle().fill(Ink.line).frame(width: 1) }
+    }
+
+    private func tool(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 14, weight: .medium))
+                .frame(width: 33, height: 33).surface(radius: 9).contentShape(Rectangle())
+        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
     }
 
     private var top: some View {
-        HStack(spacing: 12) {
-            Text(page.rawValue).font(.system(size: 26, weight: .bold, design: .rounded))
+        HStack(spacing: 8) {
+            Text(page.rawValue).font(.system(size: 24, weight: .semibold)).tracking(-0.6)
             Spacer()
             if page != .coverage {
-                Picker("Period", selection: $monitor.period) {
-                    ForEach(Period.allCases) { p in Text(p.rawValue).tag(p) }
-                }.pickerStyle(.segmented).frame(width: 295).labelsHidden()
-                Button { monitor.exportReport() } label: { Image(systemName: "square.and.arrow.down") }
-                    .help("Export application totals to CSV").disabled(summary.count == 0)
+                HStack(spacing: 2) {
+                    ForEach(Period.allCases) { period in
+                        let selected = monitor.period == period
+                        Button { monitor.period = period } label: {
+                            Text(period.rawValue).font(.system(size: 12, weight: selected ? .semibold : .medium))
+                                .foregroundStyle(selected ? Ink.text : Ink.muted)
+                                .frame(width: 65, height: 27)
+                                .background(selected ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 7))
+                                .shadow(color: Ink.text.opacity(selected ? 0.09 : 0), radius: 2, y: 1)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }.padding(3).background(Ink.track, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line)).padding(.trailing, 5)
+                tool("square.and.arrow.up", "Export application totals to CSV") { monitor.exportReport() }
+                    .disabled(summary.count == 0)
             }
-            Button { monitor.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                .help("Refresh usage").disabled(monitor.busy)
-        }.padding(.horizontal, 26).padding(.top, 40).padding(.bottom, 18)
+            tool("arrow.clockwise", "Refresh usage") { monitor.refresh() }.disabled(monitor.busy)
+        }.padding(.horizontal, 24).padding(.top, 39).padding(.bottom, 14)
     }
 
     private var metrics: some View {
@@ -147,41 +155,30 @@ struct Dashboard: View {
                     metric = item
                     page = .overview
                 } label: {
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack(spacing: 5) {
-                            Image(systemName: item.icon)
-                            Text(item.rawValue)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(item.rawValue).font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(selected ? Ink.accent : Ink.muted)
                             Spacer()
-                            if selected { Image(systemName: "checkmark.circle.fill") }
-                        }.font(.system(size: 12, weight: .semibold)).foregroundStyle(item.tone)
-                        HStack(alignment: .center, spacing: 6) {
-                            Text(summary.count > 0 ? value.short : "—")
-                                .font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
-                                .lineLimit(1).minimumScaleFactor(0.68)
-                            Spacer(minLength: 0)
-                            Sparkline(series: Series(summary, metric: item), color: item.tone)
+                            if selected { Circle().fill(Ink.blue).frame(width: 7, height: 7) }
                         }
-                        Text(metricNote(item)).font(.caption).foregroundStyle(Ink.muted)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(15)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).fill(item.tone.opacity(selected ? 0.055 : 0)))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? item.tone : Ink.line, lineWidth: selected ? 1.6 : 1))
-                    .contentShape(Rectangle())
+                        HStack(spacing: 6) {
+                            Text(summary.count > 0 ? value.short : "—")
+                                .font(.system(size: 25, weight: .semibold)).tracking(-0.5).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
+                            Sparkline(series: Series(summary, metric: item), color: selected ? Ink.blue : Ink.periwinkle)
+                        }
+                    }.padding(.horizontal, 15).padding(.vertical, 14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .surface(radius: 13, edge: selected ? Ink.blue : Ink.line)
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(selected ? Ink.blue : .clear, lineWidth: 1.6))
+                        .contentShape(Rectangle())
                 }.buttonStyle(.plain).help("Plot " + item.rawValue.lowercased() + " · " + value.formatted())
                 .accessibilityLabel(item.rawValue).accessibilityValue(value.formatted())
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
-        }
-    }
-
-    private func metricNote(_ item: Metric) -> String {
-        switch item {
-        case .total: return "\(summary.apps.count) measured apps"
-        case .input: return "Includes cache reads"
-        case .output: return "Generated tokens"
-        case .cached: return "Reported subset"
         }
     }
 
@@ -191,56 +188,64 @@ struct Dashboard: View {
             $0.value.total == $1.value.total ? $0.key < $1.key : $0.value.total > $1.value.total
         }
         let rows = Array(sorted.prefix(page == .overview ? 4 : sorted.count))
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(models ? "Usage by model" : "Usage by application").sectionTitle()
                 Spacer()
-                if page == .overview {
-                    Button("View all  ›") { page = .apps }.buttonStyle(.plain).foregroundStyle(Ink.accent)
+                if page == .overview && !rows.isEmpty {
+                    Button { page = .apps } label: {
+                        HStack(spacing: 5) {
+                            Text("View all")
+                            Image(systemName: "arrow.right").font(.caption)
+                        }
+                    }.buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.accent)
                 }
             }
             if rows.isEmpty {
                 Button("No measured activity. View coverage") { page = .coverage }
-                    .buttonStyle(.plain).foregroundStyle(Ink.muted).padding(.vertical)
+                    .buttonStyle(.plain).foregroundStyle(Ink.accent).frame(maxWidth: .infinity).panel()
             } else {
-                HStack {
-                    Text(models ? "Model" : "Application").frame(width: 185, alignment: .leading)
-                    Text("Share")
-                    Spacer()
-                    ForEach(["Input","Output","Total"], id: \.self) { name in
-                        Text(name).frame(width: 80, alignment: .trailing)
+                VStack(spacing: 0) {
+                    HStack(spacing: 10) {
+                        Text(models ? "Model" : "Application").frame(width: 182, alignment: .leading)
+                        Text("Share").frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(["Input", "Output", "Total"], id: \.self) { name in
+                            Text(name).frame(width: 76, alignment: .trailing)
+                        }
+                    }.font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.muted)
+                        .padding(.horizontal, 16).frame(height: 33).background(Ink.sidebar)
+                    ForEach(rows.indices, id: \.self) { i in
+                        let row = rows[i]
+                        let fraction = Double(row.value.total) / Double(max(1, summary.total.total))
+                        Rectangle().fill(Ink.line).frame(height: 1)
+                        HStack(spacing: 10) {
+                            HStack(spacing: 9) {
+                                SourceMark(name: row.key, models: models)
+                                Text(row.key).lineLimit(1).help(row.key).fontWeight(.medium)
+                            }.frame(width: 182, alignment: .leading)
+                            HStack(spacing: 8) {
+                                GeometryReader { g in
+                                    Capsule().fill(Ink.track).overlay(alignment: .leading) {
+                                        Capsule().fill(i == 0 ? Ink.blue : Ink.periwinkle)
+                                            .frame(width: max(1, fraction * g.size.width))
+                                    }
+                                }.frame(maxWidth: 135).frame(height: 4)
+                                Text(fraction.formatted(.percent.precision(.fractionLength(1))))
+                                    .foregroundStyle(Ink.muted).frame(width: 49, alignment: .trailing)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                            number(row.value.input)
+                            number(row.value.output)
+                            number(row.value.total).fontWeight(.semibold)
+                        }.font(.system(size: 12)).monospacedDigit().frame(height: 46).padding(.horizontal, 16)
                     }
-                }.font(.caption).foregroundStyle(Ink.muted)
-                ForEach(rows.indices, id: \.self) { i in
-                    let row = rows[i]
-                    let fraction = Double(row.value.total) / Double(max(1, summary.total.total))
-                    let tone = [Ink.accent,Ink.lavender,Color.blue,Ink.orange,Color.pink][i%5]
-                    HStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            Text(String(row.key.prefix(1)).uppercased()).font(.caption.weight(.bold)).foregroundStyle(tone)
-                                .frame(width: 23, height: 23).background(tone.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
-                            Text(row.key).lineLimit(1).help(row.key)
-                        }.frame(width: 185, alignment: .leading)
-                        GeometryReader { g in
-                            Capsule().fill(Ink.page).overlay(alignment: .leading) {
-                                Capsule().fill(tone).frame(width: max(2, fraction * g.size.width))
-                            }
-                        }.frame(height: 7)
-                        Text(fraction.formatted(.percent.precision(.fractionLength(1)))).font(.caption)
-                            .foregroundStyle(Ink.muted).frame(width: 49, alignment: .trailing)
-                        number(row.value.input)
-                        number(row.value.output)
-                        number(row.value.total).fontWeight(.semibold)
-                    }.font(.system(size: 12)).monospacedDigit()
-                }
+                }.clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous)).surface(radius: 13)
             }
-        }.panel()
+        }
     }
 
     private func number(_ value: Int64) -> some View {
-        Text(value.short).help(value.formatted()).frame(width: 80, alignment: .trailing)
+        Text(value.short).help(value.formatted()).frame(width: 76, alignment: .trailing)
     }
-
     private var coverage: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
@@ -258,7 +263,7 @@ struct Dashboard: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
-                            Text(h.status).fontWeight(.semibold).foregroundStyle(h.failed > 0 ? Color.orange : h.records > 0 ? Ink.accent : Ink.muted)
+                            Text(h.status).fontWeight(.semibold).foregroundStyle(h.failed > 0 ? Ink.warning : h.records > 0 ? Ink.success : Ink.muted)
                             Text(h.last?.formatted(date: .abbreviated, time: .shortened) ?? (h.files == 1 ? "1 file" : "\(h.files) files"))
                                 .foregroundStyle(Ink.muted).font(.caption)
                         }
@@ -269,13 +274,14 @@ struct Dashboard: View {
         }
     }
 
+
     private var footer: some View {
         HStack(spacing: 7) {
-            Circle().fill(monitor.busy ? Ink.orange : Ink.accent).frame(width: 7, height: 7)
+            Circle().fill(monitor.busy ? Ink.warning : Ink.success).frame(width: 6, height: 6)
             Text(monitor.busy ? "Reading local counters…" : "Updated \(monitor.snapshot.timestamp.formatted(date: .omitted, time: .standard))")
             Spacer()
             Button("\(measured) sources measured  ·  View coverage") { page = .coverage }
                 .buttonStyle(.plain).foregroundStyle(Ink.accent)
-        }.font(.caption).foregroundStyle(Ink.muted).padding(.horizontal, 26).padding(.vertical, 12)
+        }.font(.system(size: 11)).foregroundStyle(Ink.muted).padding(.horizontal, 24).padding(.vertical, 13)
     }
 }

@@ -8,35 +8,49 @@
     />
     <title>TokenScope</title>
     <style>
+      :root {
+        --ink: #14213b;
+        --muted: #58667e;
+        --primary: #004ac6;
+        --blue: #2563eb;
+        --indigo: #4353c3;
+        --iris: #7c8cff;
+        --tint: #e5eeff;
+        --line: #dfe5f1;
+        --track: #eaf0fa;
+        --sidebar: #f1f5fd;
+        --shadow: 0 2px 7px #14213b08;
+      }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
         font:
-          14px "Segoe UI",
+          14px "Segoe UI Variable",
+          "Segoe UI",
           sans-serif;
-        background: #f3f6f8;
-        color: #192b36;
+        background: linear-gradient(135deg, #f8f9ff 36%, #edf2ff 77%, #e9e6fd);
+        color: var(--ink);
         display: grid;
-        grid-template-columns: 196px 1fr;
+        grid-template-columns: 198px 1fr;
         height: 100vh;
       }
       button {
         font: inherit;
-        cursor: pointer;
         color: inherit;
-        background: none;
+        background: transparent;
         border: 0;
+        cursor: pointer;
         border-radius: 8px;
         padding: 8px 10px;
       }
       button:hover {
-        background: #808c9918;
+        background-color: #2563eb0b;
       }
       button:focus-visible,
       [tabindex]:focus-visible {
-        outline: 3px solid #4999e2;
+        outline: 3px solid #7c8cff;
         outline-offset: 2px;
       }
       button:disabled {
@@ -46,58 +60,39 @@
       aside {
         display: flex;
         flex-direction: column;
-        padding: 28px 14px 20px;
-        background: #112129;
-        color: #c2cfd4;
-        gap: 7px;
+        padding: 24px 13px 18px;
+        background: linear-gradient(#f1f5fd, #eef2fc, #e4e5fa);
+        border-right: 1px solid var(--line);
+        gap: 5px;
+        color: var(--muted);
       }
-      .brand {
+      .brand,
+      aside button,
+      .line,
+      header,
+      footer,
+      .source,
+      .app,
+      .share,
+      .big {
         display: flex;
         align-items: center;
         gap: 10px;
-        font-weight: 700;
-        color: white;
-        font-size: 19px;
-        margin: 2px 7px 30px;
+      }
+      .brand {
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.6px;
+        margin: 3px 8px 18px;
       }
       .brand svg {
-        color: #142e36;
-        background: #76f0c7;
-        border-radius: 10px;
-        width: 36px;
-        padding: 6px;
-      }
-      aside button {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-align: left;
-        padding: 12px 14px;
-        font-weight: 500;
-      }
-      aside button.active {
-        background: #1c3a3d;
-        color: #80f4d0;
-      }
-      aside small {
-        display: block;
-        letter-spacing: 1.4px;
-        font-size: 10px;
-        margin: 0 14px 6px;
-        font-weight: bold;
-        color: #90a0a7;
-      }
-      .privacy {
-        margin: auto 9px 4px;
-        padding-bottom: 13px;
-        border-bottom: 1px solid #30424e;
-        font-size: 12px;
-        line-height: 1.6;
-      }
-      .privacy b {
         color: white;
-        display: block;
-        font-size: 13px;
+        background: linear-gradient(135deg, #27d2fe, #2563eb 45%, #4a30db);
+        padding: 5px;
+        width: 33px;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px #4353c31a;
       }
       .navIcon {
         width: 17px;
@@ -107,81 +102,136 @@
         stroke-width: 1.7;
         stroke-linecap: round;
         stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      aside button {
+        border: 1px solid transparent;
+        text-align: left;
+        padding: 10px 13px;
+        font-weight: 500;
+        border-radius: 10px;
+      }
+      aside button.active {
+        background: white;
+        box-shadow: var(--shadow);
+        border-color: var(--line);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .privacy {
+        margin: auto 10px 0;
+        padding-bottom: 13px;
+        border-bottom: 1px solid #d4dbee;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .privacy b {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--indigo);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      #quit {
+        font-size: 12px;
       }
       main {
         min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         max-height: 100vh;
       }
-      header,
-      footer,
-      .line {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
       header {
-        padding: 22px 25px 19px;
+        padding: 26px 24px 14px;
+        gap: 8px;
       }
       h1 {
         margin: 0 auto 0 0;
-        font-size: 26px;
+        font-size: 25px;
         letter-spacing: -0.7px;
+        font-weight: 650;
       }
       h2 {
         font-size: 16px;
+        letter-spacing: -0.25px;
+        font-weight: 620;
         margin: 0;
       }
       .control {
-        background: #fff;
-        border: 1px solid #dce3e7;
+        background: var(--track);
+        border: 1px solid var(--line);
         display: flex;
         align-items: center;
+        gap: 2px;
         padding: 3px;
-        border-radius: 9px;
+        border-radius: 10px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
+        color: var(--muted);
       }
       .control button {
-        padding: 6px 11px;
-        border-radius: 6px;
+        padding: 6px 12px;
+        border-radius: 7px;
+        line-height: 16px;
       }
       .control .active {
-        background: #047766;
-        color: white;
+        background: white;
+        color: var(--ink);
+        box-shadow: 0 1px 4px #14213b1a;
+        font-weight: 600;
+      }
+      #period {
+        margin-right: 4px;
+      }
+      .icon,
+      .card,
+      .pane,
+      .table,
+      #tooltip,
+      #peak {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
       }
       .icon {
         display: grid;
         place-items: center;
-        background: white;
-        border: 1px solid #dce3e7;
-        height: 35px;
+        border-radius: 9px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+      }
+      .icon:hover,
+      .card:hover {
+        background: #fbfcff;
+        border-color: #b5c9f9;
       }
       footer {
         margin-top: auto;
         justify-content: space-between;
-        padding: 8px 25px 11px;
+        padding: 4px 24px 8px;
         font-size: 12px;
-        color: #526773;
+        color: var(--muted);
       }
       footer button,
       .action {
-        font-weight: 600;
-        color: #007560;
-        font-size: 13px;
+        font-weight: 550;
+        color: var(--primary);
+        font-size: 12px;
       }
       #status:before {
         content: "";
-        background: #008c72;
         display: inline-block;
-        width: 7px;
-        height: 7px;
-        border-radius: 8px;
+        background: #15803d;
+        width: 6px;
+        height: 6px;
         margin-right: 7px;
+        border-radius: 50%;
       }
       #content {
-        padding: 0 25px 20px;
+        padding: 5px 24px;
         overflow: auto;
         flex: 1;
       }
@@ -190,89 +240,84 @@
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
       }
-      .card,
-      .pane {
-        border-radius: 15px;
-        background: white;
-        border: 1px solid #dfe6eb;
-        padding: 17px;
+      .card {
+        border-radius: 13px;
         text-align: left;
+        padding: 14px 15px;
         min-width: 0;
       }
       .card.active {
-        border-color: var(--tone);
-        box-shadow: inset 0 0 0 0.5px var(--tone);
-        background: color-mix(in srgb, var(--tone) 5%, white);
+        border-color: var(--blue);
+        box-shadow:
+          inset 0 0 0 0.6px var(--blue),
+          var(--shadow);
       }
       .card .line {
-        color: var(--tone);
-        gap: 6px;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .card.active .line {
+        color: var(--primary);
       }
       .card.active .line:after {
-        content: "✓";
+        content: "";
         margin-left: auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--blue);
       }
       .big {
-        display: flex;
-        align-items: center;
         justify-content: space-between;
-        font-weight: 700;
-        font-size: clamp(21px, 2.5vw, 31px);
-        letter-spacing: -0.7px;
-        line-height: 1.8;
+        gap: 5px;
+        margin-top: 9px;
+        font-size: clamp(21px, 2.45vw, 27px);
+        font-weight: 650;
+        line-height: 1.2;
+        letter-spacing: -0.65px;
+        font-variant-numeric: tabular-nums;
       }
       .spark {
-        width: 32%;
-        height: 22px;
-        flex-shrink: 1;
+        width: 33%;
         min-width: 0;
+        max-width: 62px;
+        height: 23px;
+        color: var(--iris);
+        overflow: visible;
       }
-      .sub {
-        color: #536675;
-        font-size: 12px;
+      .active .spark {
+        color: var(--blue);
       }
       .pane {
-        margin-top: 15px;
-        padding: 17px 20px;
+        padding: 16px 20px;
+        border-radius: 16px;
       }
       #trend {
-        color: white;
-        border: 0;
-        background: linear-gradient(116deg, #142d39, #11202e);
-        padding: 15px 21px 17px;
-        position: relative;
+        margin-top: 16px;
       }
       #trend .control {
-        background: #ffffff15;
-        border: none;
-      }
-      #trend .active {
-        color: #112632;
-        background: var(--glow);
+        margin-left: auto;
       }
       #trend .control button {
         display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
       }
-      .pill {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--glow);
-        background: color-mix(in srgb, var(--glow) 12%, transparent);
-        padding: 4px 10px;
-        border-radius: 20px;
+      #trend .active {
+        color: var(--primary);
       }
-      #peak {
-        margin-left: auto;
-        font-weight: 500;
-        color: #dfebec;
+      #range,
+      #zone,
+      .sub {
+        color: var(--muted);
         font-size: 12px;
       }
       #graph {
-        height: clamp(175px, 24vh, 340px);
-        margin: 10px 0 6px;
+        height: clamp(182px, 30vh, 365px);
         position: relative;
+        margin-top: 10px;
         outline-offset: 1px;
       }
       #graph svg {
@@ -281,44 +326,72 @@
         height: 100%;
         overflow: visible;
       }
+      #graph text {
+        font-size: 11.5px;
+        fill: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      #graph text.current {
+        fill: var(--primary);
+        font-weight: 600;
+      }
+      #peak,
       #tooltip {
         position: absolute;
-        background: white;
-        box-shadow: 0 5px 20px #0002;
-        color: #182e37;
-        top: 14px;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      #peak {
+        transform: translate(-50%, -50%);
+        border-radius: 7px;
+        padding: 4px 8px;
+        white-space: nowrap;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      #peak b {
+        margin-left: 7px;
+        color: var(--ink);
+      }
+      #tooltip {
+        box-shadow: 0 5px 20px #14213b1c;
+        top: 50%;
+        transform: translateY(-50%);
         width: 213px;
         padding: 13px;
         font-size: 12px;
         border-radius: 12px;
-        pointer-events: none;
-        font-variant-numeric: tabular-nums;
       }
       #tooltip div {
         display: flex;
         justify-content: space-between;
-        margin-top: 5px;
+        margin-top: 6px;
       }
-      #detail {
-        color: #b4c6ce;
-        font-size: 12px;
-        display: flex;
-        justify-content: space-between;
+      #zone:not(:empty) {
+        display: block;
+        margin-top: 7px;
       }
       .hdr {
         justify-content: space-between;
+        margin: 13px 0 7px;
+        min-height: 32px;
       }
       .table {
-        font-size: 13px;
+        border-radius: 13px;
+        overflow: hidden;
       }
       .row {
         display: grid;
-        grid-template-columns: minmax(110px, 1fr) minmax(78px, 1.3fr) repeat(3, minmax(60px, 0.48fr));
-        gap: 12px;
+        grid-template-columns: minmax(120px, 1fr) minmax(102px, 1.2fr) repeat(3, minmax(60px, 0.47fr));
+        gap: 10px;
         text-align: right;
         align-items: center;
-        padding: 8px 0;
+        padding: 10px 16px;
+        font-size: 13px;
         font-variant-numeric: tabular-nums;
+      }
+      .row + .row {
+        border-top: 1px solid var(--line);
       }
       .row span:first-child {
         text-align: left;
@@ -328,74 +401,89 @@
       }
       .label {
         font-size: 12px;
-        color: #586b79;
+        font-weight: 500;
+        color: var(--muted);
+        background: var(--sidebar);
+        padding-block: 9px;
       }
-      .row b {
-        font-weight: 650;
+      .app {
+        font-weight: 500;
+      }
+      .app b {
+        display: grid;
+        place-items: center;
+        color: var(--primary);
+        background: var(--tint);
+        border-radius: 7px;
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .app .navIcon {
+        width: 15px;
+        height: 15px;
+      }
+      .app span {
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .share {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        justify-content: space-between;
+        color: var(--muted);
         font-size: 12px;
-        color: #566979;
+        gap: 8px;
       }
       .track {
         flex: 1;
-        height: 7px;
-        border-radius: 10px;
-        background: #edf2f3;
+        height: 4px;
+        max-width: 135px;
+        background: var(--track);
+        border-radius: 6px;
       }
       .track i {
         display: block;
-        height: 7px;
+        height: 4px;
         background: var(--tone);
-        border-radius: 10px;
-        min-width: 2px;
+        border-radius: 6px;
+        min-width: 1px;
+      }
+      .share span {
+        width: 46px;
       }
       .empty {
         height: 100%;
         display: grid;
         place-items: center;
-        opacity: 0.83;
+        color: var(--muted);
       }
       .source {
-        display: flex;
-        align-items: center;
-        padding: 12px 0;
-        gap: 12px;
+        padding: 14px 0;
+        gap: 14px;
       }
       .source + .source {
-        border-top: 1px solid #e4e9ed;
+        border-top: 1px solid var(--line);
       }
       .source .sub {
         margin-left: auto;
       }
       .measured {
-        color: #047964;
+        color: #15803d;
       }
       .warn {
-        color: #a04208;
+        color: #b45309;
       }
       p {
         line-height: 1.6;
-      }
-      .left {
-        margin-right: auto;
-      }
-      .right {
-        margin-left: auto;
+        color: var(--muted);
       }
       [hidden] {
         display: none !important;
       }
-      @media (max-width: 920px) {
+      @media (max-width: 960px) {
         body {
-          grid-template-columns: 150px 1fr;
+          grid-template-columns: 158px 1fr;
         }
         aside {
-          padding: 22px 7px;
+          padding: 20px 7px;
         }
         .brand {
           font-size: 16px;
@@ -405,22 +493,19 @@
           width: 27px;
         }
         .card {
-          padding: 11px;
-        }
-        .card .line {
-          font-size: 12px;
+          padding: 12px;
         }
         #metrics {
-          gap: 7px;
+          gap: 8px;
         }
         .sub {
           font-size: 11px;
         }
         #content {
-          padding: 0 15px 12px;
+          padding: 5px 15px;
         }
         header {
-          padding: 16px 15px;
+          padding: 18px 15px 12px;
         }
         h1 {
           font-size: 21px;
@@ -430,37 +515,60 @@
         }
         .row {
           gap: 7px;
+          padding-inline: 12px;
+        }
+        .spark {
+          width: 27%;
         }
       }
-      @media (max-width: 760px) {
+      @media (max-width: 790px) {
         body {
           grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
         }
         aside {
           flex-direction: row;
           align-items: center;
-          padding: 6px;
+          padding: 5px;
           font-size: 12px;
-          gap: 0;
+          gap: 2px;
         }
         aside button {
           padding: 7px;
           gap: 3px;
         }
-        aside small,
         .privacy,
-        .brand,
-        .spark {
+        .brand {
           display: none;
         }
-        main {
-          max-height: calc(100vh - 44px);
-        }
-        #peak {
-          display: none;
-        }
-        #trend .control {
+        #quit {
           margin-left: auto;
+        }
+      }
+      @media (max-width: 600px) {
+        #metrics {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        header {
+          flex-wrap: wrap;
+        }
+        #period {
+          order: 1;
+          width: 100%;
+          justify-content: center;
+        }
+        #range,
+        aside .navIcon {
+          display: none;
+        }
+        aside {
+          flex-wrap: wrap;
+        }
+        .table {
+          overflow-x: auto;
+        }
+        .row {
+          min-width: 500px;
         }
       }
     </style>
@@ -469,15 +577,29 @@
     <aside>
       <div class="brand">
         <svg viewBox="0 0 24 24">
-          <path d="M0 12h5l3-9 5 18 3-14 3 5h5" stroke="currentColor" stroke-width="2.2" fill="none" /></svg
+          <path
+            d="M2 13h4l3-8 5 14 3-8h5"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          />
+          <circle fill="#4effcf" cx="21" cy="11" r="2.5" /></svg
         >TokenScope
       </div>
-      <small>WORKSPACE</small>
+
       <button data-page="Overview" class="active">Overview</button>
       <button data-page="Applications">Applications</button>
       <button data-page="Models">Models</button>
       <button data-page="Coverage">Coverage</button>
-      <div class="privacy"><b>Local only</b>Usage stays on this PC.</div>
+      <div class="privacy">
+        <b title="Usage stays on this PC."
+          ><svg class="navIcon" viewBox="0 0 24 24">
+            <path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z M9 12l2 2 4-5" /></svg
+          >Local only</b
+        >
+      </div>
       <button id="quit">Quit TokenScope</button>
     </aside>
     <main>
@@ -497,17 +619,17 @@
         <div id="metrics" hidden></div>
         <section class="pane" id="trend" hidden>
           <div class="line">
-            <h2>Token activity</h2>
-            <span class="pill" id="metric"></span><span id="peak"></span>
+            <h2 id="metric"></h2>
+            <span id="range" title="Local time"></span>
             <div class="control">
-              <button title="Line chart" aria-label="Line chart" id="line"></button
-              ><button title="Bar chart" aria-label="Bar chart" id="bars"></button>
+              <button title="Line chart" aria-label="Line chart" id="line">Line</button
+              ><button title="Bar chart" aria-label="Bar chart" id="bars">Bar</button>
             </div>
           </div>
           <div id="graph" tabindex="0" role="img" aria-label="Token activity by date"></div>
-          <div id="detail"><span id="zone">Local time</span><span id="cursor"></span></div>
+          <span id="zone"></span>
         </section>
-        <section class="pane" id="ranking" hidden></section>
+        <section id="ranking" hidden></section>
         <section class="pane" id="coverage" hidden></section>
       </div>
       <footer>
@@ -528,10 +650,15 @@
         refresh: "M21 10A9 9 0 1 0 20 16M21 4v6h-6",
         line: "M3 3v18h18M6 15l5-6 4 3 6-7",
         bars: "M5 19v-5m7 5V4m7 15V9",
-        Total: "M19 5H6l7 7-7 7h13",
-        Input: "M18 6 6 18m0-10v10h10",
-        Output: "M6 18 18 6M8 6h10v10",
-        Cached: "M14 2 4 14h7l-1 8 10-12h-7z",
+        terminal: "M4 5h16v14H4zM7 9l3 3-3 3m6 0h4",
+        asterisk: "M12 2v20M2 12h20M5 5l14 14M5 19 19 5",
+        code: "M7 6 1 12l6 6m10-12 6 6-6 6M14 4l-4 16",
+        sparkle: "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2",
+        plane: "M2 10 22 2l-8 20-4-8-8-4Zm8 4L22 2",
+        bolt: "M14 2 4 14h7l-1 8 10-12h-7z",
+        pointer: "M4 3l5 18 4-7 8-4Z",
+        message: "M3 4h18v13H9l-6 4Z",
+        forward: "M4 12h15m-7-7 7 7-7 7",
       };
       const icon = (key) =>
         '<svg class="navIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[key] + '"/></svg>';
@@ -550,11 +677,24 @@
         return exact(n);
       }
       const metrics = [
-        ["Total", "Total tokens", "#047766", "#70f1c7"],
-        ["Input", "Input", "#2861c4", "#69c4ff"],
-        ["Output", "Output", "#bf520f", "#ffae59"],
-        ["Cached", "Cache reads", "#714fc0", "#c6afff"],
+        ["Total", "Total tokens"],
+        ["Input", "Input"],
+        ["Output", "Output"],
+        ["Cached", "Cache reads"],
       ];
+      const appMarks = new Map([
+        ["Codex", "terminal"],
+        ["Claude Code", "asterisk"],
+        ["Gemini CLI", "sparkle"],
+        ["Kiro", "bolt"],
+        ["Antigravity", "plane"],
+        ["Cursor", "pointer"],
+        ["CodeBuddy", "message"],
+        ["Continue", "forward"],
+        ["VS Code Chat", "code"],
+        ["Trae CN", "Applications"],
+        ["OpenCode", "terminal"],
+      ]);
       const periods = ["Today", "7 days", "30 days", "All time"];
       let data,
         page = "Overview",
@@ -681,14 +821,9 @@
             });
           return;
         }
-        const notes = [
-          apps + " measured apps",
-          "Includes cache reads",
-          "Generated tokens",
-          "Reported subset",
-        ];
+
         el("metrics").innerHTML = metrics
-          .map(([id, title, tone], m) => {
+          .map(([, title], m) => {
             const value = val(r.Total, m),
               bins = r.Bins.slice(0, r.Visible),
               high = Math.max(1, ...bins.map((b) => val(b, m)));
@@ -697,22 +832,15 @@
               19 - (val(b, m) * 17) / high,
             ]);
             return (
-              '<button class="card" style="--tone:' +
-              tone +
-              '" title="' +
+              '<button class="card" title="' +
               exact(value) +
               '"><span class="line">' +
-              icon(id) +
               title +
               '</span><span class="big">' +
               (apps ? short(value) : "—") +
-              '<svg class="spark" viewBox="0 0 45 21"><path d="' +
+              '<svg class="spark" aria-hidden="true" viewBox="0 0 45 21"><path d="' +
               graphPath(points) +
-              '" fill="none" stroke="' +
-              tone +
-              '" stroke-width="1.8"/></svg></span><span class="sub">' +
-              notes[m] +
-              "</span></button>"
+              '" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg></span></button>'
             );
           })
           .join("");
@@ -732,10 +860,10 @@
           '<div class="line hdr"><h2>Usage by ' +
           heading.toLowerCase() +
           "</h2>" +
-          (page === "Overview" ? '<button id="all" class="action">View all  ›</button>' : "") +
+          (page === "Overview" ? '<button id="all" class="action">View all  →</button>' : "") +
           "</div>" +
           (rows.length
-            ? '<div class="row label"><span>' +
+            ? '<div class="table"><div class="row label"><span>' +
               heading +
               '</span><span style="text-align:left">Share</span><span>Input</span><span>Output</span><span>Total</span></div>'
             : "<p>No activity measured in this period.</p>") +
@@ -745,15 +873,17 @@
               return (
                 '<div class="row"><span title="' +
                 esc(name) +
-                '">' +
+                '" class="app"><b>' +
+                icon(models ? "Models" : appMarks.get(name) || "Applications") +
+                "</b><span>" +
                 esc(name) +
-                '</span><div class="share"><div class="track"><i style="--tone:' +
-                metrics[i % 4][2] +
+                '</span></span><div class="share"><div class="track"><i style="--tone:' +
+                (i === 0 ? "var(--blue)" : "var(--iris)") +
                 ";width:" +
                 share +
-                '%"></i></div>' +
+                '%"></i></div><span>' +
                 share.toFixed(1) +
-                "%</div>" +
+                "%</span></div>" +
                 [a.Input, a.Output, val(a, 0)]
                   .map(
                     (n, j) =>
@@ -769,7 +899,8 @@
                 "</div>"
               );
             })
-            .join("");
+            .join("") +
+          (rows.length ? "</div>" : "");
         if (el("all")) el("all").onclick = () => view("Applications");
         if (page === "Overview") plot();
       }
@@ -779,25 +910,25 @@
           graph = el("graph"),
           width = graph.clientWidth,
           height = graph.clientHeight;
-        const top = 9,
-          h = height - 35,
-          left = 55,
-          w = width - left,
+        const top = 34,
+          h = height - top - 28,
+          left = 52,
+          w = width - left - 9,
           step = w / r.Bins.length;
-        const visible = r.Bins.slice(0, r.Visible),
-          vals = visible.map((b) => val(b)),
-          peak = Math.max(0, ...vals),
+        const visible = r.Bins.slice(0, r.Visible);
+        const vals = visible.map((b) => val(b));
+        const peak = Math.max(0, ...vals),
           peakIdx = vals.lastIndexOf(peak);
-        const glow = metrics[metric][3];
-        el("trend").style.setProperty("--glow", glow);
+        const focus = active >= 0 && active < vals.length;
+        const selected = focus ? active : peakIdx;
         el("metric").textContent = metrics[metric][1];
-        el("peak").textContent = peak ? "Peak  " + short(peak) + "  ·  " + visible[peakIdx].Label : "";
+        el("range").textContent =
+          period === 0
+            ? "Hourly  ·  Local time"
+            : (period === 3 ? "Monthly" : "Daily") + "  ·  " + r.Bins[0].Label + " – " + r.Bins.at(-1).Label;
         mark(el("bars"), columns);
         mark(el("line"), !columns);
-        el("zone").textContent = r.Undated
-          ? short(r.Undated) + " undated tokens in totals only"
-          : "Local time";
-        el("cursor").textContent = "Select a metric above to change the scale";
+        el("zone").textContent = r.Undated ? short(r.Undated) + " undated tokens in totals only" : "";
         if (!peak) {
           graph.innerHTML = '<div class="empty">No dated readings for this metric.</div>';
           graph.setAttribute("aria-label", graph.textContent);
@@ -807,140 +938,66 @@
         const unit = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4))),
           ceiling = 4 * unit * Math.ceil(peak / (4 * unit));
         const pts = vals.map((v, i) => [left + (i + 0.5) * step, top + h * (1 - v / ceiling)]);
-        let svg =
-          '<svg role="presentation" viewBox="0 0 ' +
-          width +
-          " " +
-          height +
-          '"><defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' +
-          glow +
-          '" stop-opacity=".36"/><stop offset="1" stop-color="' +
-          glow +
-          '" stop-opacity=".015"/></linearGradient></defs>';
+        const [x, y] = pts[selected];
+        let svg = `<svg role="presentation" viewBox="0 0 ${width} ${height}">
+          <defs>
+           <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+             <stop stop-color="#2563eb" stop-opacity=".19"/><stop offset="1" stop-color="#2563eb" stop-opacity=".006"/>
+           </linearGradient>
+           <linearGradient id="column" x1="0" y1="0" x2="0" y2="1">
+             <stop stop-color="#7299fa"/><stop offset="1" stop-color="#a2bdfd"/>
+           </linearGradient>
+          </defs>`;
         for (let n = 0; n <= 4; n++) {
-          const y = top + (n * h) / 4;
-          svg +=
-            '<text x="44" y="' +
-            (y + 4) +
-            '" font-size="11" text-anchor="end" fill="#bbccd4">' +
-            short((ceiling * (4 - n)) / 4) +
-            '</text><path d="M55 ' +
-            y +
-            "H" +
-            width +
-            '" stroke="#fff" stroke-opacity=".16" stroke-dasharray="3 4"/>';
+          const gy = top + (n * h) / 4;
+          svg += `<text x="42" y="${gy + 4}" text-anchor="end">${short((ceiling * (4 - n)) / 4)}</text>
+            <path d="M${left} ${gy}h${w}" stroke="#dfe5f1" stroke-dasharray="${n === 4 ? "none" : "3 4"}"/>`;
         }
-        const ticks = Math.min(r.Bins.length, Math.max(2, Math.min(8, Math.floor(w / 69))));
+        const ticks = Math.min(r.Bins.length, Math.max(2, Math.min(8, Math.floor(w / 72))));
         for (let j = 0; j < ticks; j++) {
           const i = Math.round((j * (r.Bins.length - 1)) / Math.max(1, ticks - 1));
-          svg +=
-            '<text x="' +
-            Math.max(left + 19, Math.min(width - 19, left + (i + 0.5) * step)) +
-            '" y="' +
-            (height - 4) +
-            '" font-size="11" text-anchor="middle" fill="#c3cfd6">' +
-            esc(r.Bins[i].Label) +
-            "</text>";
+          const tx = Math.max(left + 22, Math.min(left + w - 22, left + (i + 0.5) * step));
+          svg += `<text x="${tx}" y="${height - 5}" text-anchor="middle" class="${i === selected ? "current" : ""}">${esc(r.Bins[i].Label)}</text>`;
         }
         if (columns) {
-          const bw = Math.min(58, 0.6 * step);
-          for (const [x, y] of pts)
-            svg +=
-              '<rect x="' +
-              (x - bw / 2) +
-              '" y="' +
-              y +
-              '" width="' +
-              bw +
-              '" height="' +
-              (top + h - y) +
-              '" rx="5" fill="' +
-              glow +
-              '" opacity=".86"/>';
+          const bw = Math.min(45, 0.48 * step);
+          pts.forEach(([cx, cy], i) => {
+            svg += `<rect x="${cx - bw / 2}" y="${cy}" width="${bw}" height="${top + h - cy}" rx="${Math.min(6, bw / 4)}" fill="${i === selected ? "#2563eb" : "url(#column)"}"/>`;
+          });
         } else {
           const path = graphPath(pts);
-          svg +=
-            '<path d="' +
-            path +
-            " L" +
-            pts.at(-1)[0] +
-            " " +
-            (top + h) +
-            " L" +
-            pts[0][0] +
-            " " +
-            (top + h) +
-            ' Z" fill="url(#wash)"/><path d="' +
-            path +
-            '" stroke="' +
-            glow +
-            '" stroke-width="2.6" fill="none"/>';
-          if (pts.length <= 14)
-            for (const [x, y] of pts)
-              svg +=
-                '<circle cx="' +
-                x +
-                '" cy="' +
-                y +
-                '" r="3.5" fill="#112129" stroke="' +
-                glow +
-                '" stroke-width="1.8"/>';
+          svg += `<path d="${path} L${pts.at(-1)[0]} ${top + h} L${pts[0][0]} ${top + h} Z" fill="url(#wash)"/>
+            <path d="${path}" stroke="#2563eb" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <path d="M${x} ${y}V${top + h}" stroke="#2563eb" stroke-opacity=".52" stroke-dasharray="3 3"/>
+            <circle cx="${x}" cy="${y}" r="10" fill="#2563eb" opacity=".13"/>
+            <circle cx="${x}" cy="${y}" r="5" stroke="white" stroke-width="2" fill="#2563eb"/>`;
         }
-        const i = active >= 0 && active < pts.length ? active : peakIdx,
-          [x, y] = pts[i];
-        svg +=
-          '<path d="M' +
-          x +
-          " " +
-          top +
-          "v" +
-          h +
-          '" stroke="' +
-          glow +
-          '" stroke-opacity=".5" stroke-dasharray="3 3"/><circle cx="' +
-          x +
-          '" cy="' +
-          y +
-          '" r="11" fill="' +
-          glow +
-          '" opacity=".2"/><circle cx="' +
-          x +
-          '" cy="' +
-          y +
-          '" r="5" stroke="white" stroke-width="1.6" fill="' +
-          glow +
-          '"/></svg>';
+        svg += "</svg>";
         graph.setAttribute(
           "aria-label",
           metrics[metric][1] + ". " + visible.map((b, k) => b.Label + " " + exact(vals[k])).join(", "),
         );
-        if (active >= 0) {
-          const label = visible[i].Label;
-          el("cursor").textContent = label + " · " + exact(vals[i]) + " " + metrics[metric][1].toLowerCase();
+        if (focus) {
+          const position = Math.max(0, Math.min(width - 213, x > left + w / 2 ? x - 231 : x + 18));
           svg +=
-            '<div id="tooltip" style="left:' +
-            (x > left + w / 2 ? x - 231 : x + 18) +
-            'px"><b>' +
-            esc(label) +
-            "</b>" +
+            `<div id="tooltip" style="left:${position}px"><b>${esc(visible[selected].Label)}</b>` +
             metrics
               .map(
                 (m, k) =>
-                  '<div style="color:' +
-                  (k === metric ? m[2] : "#192b36") +
-                  '">' +
-                  m[1] +
-                  "<b>" +
-                  exact(val(visible[i], k)) +
-                  "</b></div>",
+                  `<div style="color:${k === metric ? "var(--primary)" : "var(--ink)"}">${m[1]}<b>${exact(val(visible[selected], k))}</b></div>`,
               )
               .join("") +
             "</div>";
+        } else {
+          const px = Math.min(left + w - 60, Math.max(left + 60, x));
+          svg += `<div id="peak" style="left:${px}px;top:${y - 22}px" aria-label="Peak ${exact(peak)}">${esc(visible[peakIdx].Label)}<b>${short(peak)}</b></div>`;
         }
+
         graph.innerHTML = svg;
         graph.onpointermove = (e) => {
           let k = Math.floor((e.clientX - graph.getBoundingClientRect().left - left) / step);
-          if (k < 0 || k >= pts.length) k = -1;
+          const y = e.clientY - graph.getBoundingClientRect().top;
+          if (k < 0 || k >= pts.length || y < top - 9 || y > top + h) k = -1;
           if (k !== active) {
             active = k;
             plot();
