@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>TokenScope</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px "Segoe UI",
+          sans-serif;
+        background: #f3f6f8;
+        color: #192b36;
+        display: grid;
+        grid-template-columns: 196px 1fr;
+        height: 100vh;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      button:hover {
+        background: #808c9918;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid #4999e2;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 14px 20px;
+        background: #112129;
+        color: #c2cfd4;
+        gap: 7px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        color: white;
+        font-size: 19px;
+        margin: 2px 7px 30px;
+      }
+      .brand svg {
+        color: #142e36;
+        background: #76f0c7;
+        border-radius: 10px;
+        width: 36px;
+        padding: 6px;
+      }
+      aside button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        padding: 12px 14px;
+        font-weight: 500;
+      }
+      aside button.active {
+        background: #1c3a3d;
+        color: #80f4d0;
+      }
+      aside small {
+        display: block;
+        letter-spacing: 1.4px;
+        font-size: 10px;
+        margin: 0 14px 6px;
+        font-weight: bold;
+        color: #90a0a7;
+      }
+      .privacy {
+        margin: auto 9px 4px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid #30424e;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .privacy b {
+        color: white;
+        display: block;
+        font-size: 13px;
+      }
+      .navIcon {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        max-height: 100vh;
+      }
+      header,
+      footer,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        padding: 22px 25px 19px;
+      }
+      h1 {
+        margin: 0 auto 0 0;
+        font-size: 26px;
+        letter-spacing: -0.7px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0;
+      }
+      .control {
+        background: #fff;
+        border: 1px solid #dce3e7;
+        display: flex;
+        align-items: center;
+        padding: 3px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .control button {
+        padding: 6px 11px;
+        border-radius: 6px;
+      }
+      .control .active {
+        background: #047766;
+        color: white;
+      }
+      .icon {
+        display: grid;
+        place-items: center;
+        background: white;
+        border: 1px solid #dce3e7;
+        height: 35px;
+      }
+      footer {
+        margin-top: auto;
+        justify-content: space-between;
+        padding: 8px 25px 11px;
+        font-size: 12px;
+        color: #526773;
+      }
+      footer button,
+      .action {
+        font-weight: 600;
+        color: #007560;
+        font-size: 13px;
+      }
+      #status:before {
+        content: "";
+        background: #008c72;
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 8px;
+        margin-right: 7px;
+      }
+      #content {
+        padding: 0 25px 20px;
+        overflow: auto;
+        flex: 1;
+      }
+      #metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .card,
+      .pane {
+        border-radius: 15px;
+        background: white;
+        border: 1px solid #dfe6eb;
+        padding: 17px;
+        text-align: left;
+        min-width: 0;
+      }
+      .card.active {
+        border-color: var(--tone);
+        box-shadow: inset 0 0 0 0.5px var(--tone);
+        background: color-mix(in srgb, var(--tone) 5%, white);
+      }
+      .card .line {
+        color: var(--tone);
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .card.active .line:after {
+        content: "✓";
+        margin-left: auto;
+      }
+      .big {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+        font-size: clamp(21px, 2.5vw, 31px);
+        letter-spacing: -0.7px;
+        line-height: 1.8;
+      }
+      .spark {
+        width: 32%;
+        height: 22px;
+        flex-shrink: 1;
+        min-width: 0;
+      }
+      .sub {
+        color: #536675;
+        font-size: 12px;
+      }
+      .pane {
+        margin-top: 15px;
+        padding: 17px 20px;
+      }
+      #trend {
+        color: white;
+        border: 0;
+        background: linear-gradient(116deg, #142d39, #11202e);
+        padding: 15px 21px 17px;
+        position: relative;
+      }
+      #trend .control {
+        background: #ffffff15;
+        border: none;
+      }
+      #trend .active {
+        color: #112632;
+        background: var(--glow);
+      }
+      #trend .control button {
+        display: flex;
+      }
+      .pill {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--glow);
+        background: color-mix(in srgb, var(--glow) 12%, transparent);
+        padding: 4px 10px;
+        border-radius: 20px;
+      }
+      #peak {
+        margin-left: auto;
+        font-weight: 500;
+        color: #dfebec;
+        font-size: 12px;
+      }
+      #graph {
+        height: clamp(175px, 24vh, 340px);
+        margin: 10px 0 6px;
+        position: relative;
+        outline-offset: 1px;
+      }
+      #graph svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #tooltip {
+        position: absolute;
+        background: white;
+        box-shadow: 0 5px 20px #0002;
+        color: #182e37;
+        top: 14px;
+        width: 213px;
+        padding: 13px;
+        font-size: 12px;
+        border-radius: 12px;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      #tooltip div {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 5px;
+      }
+      #detail {
+        color: #b4c6ce;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .hdr {
+        justify-content: space-between;
+      }
+      .table {
+        font-size: 13px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: minmax(110px, 1fr) minmax(78px, 1.3fr) repeat(3, minmax(60px, 0.48fr));
+        gap: 12px;
+        text-align: right;
+        align-items: center;
+        padding: 8px 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .row span:first-child {
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .label {
+        font-size: 12px;
+        color: #586b79;
+      }
+      .row b {
+        font-weight: 650;
+      }
+      .share {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #566979;
+      }
+      .track {
+        flex: 1;
+        height: 7px;
+        border-radius: 10px;
+        background: #edf2f3;
+      }
+      .track i {
+        display: block;
+        height: 7px;
+        background: var(--tone);
+        border-radius: 10px;
+        min-width: 2px;
+      }
+      .empty {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        opacity: 0.83;
+      }
+      .source {
+        display: flex;
+        align-items: center;
+        padding: 12px 0;
+        gap: 12px;
+      }
+      .source + .source {
+        border-top: 1px solid #e4e9ed;
+      }
+      .source .sub {
+        margin-left: auto;
+      }
+      .measured {
+        color: #047964;
+      }
+      .warn {
+        color: #a04208;
+      }
+      p {
+        line-height: 1.6;
+      }
+      .left {
+        margin-right: auto;
+      }
+      .right {
+        margin-left: auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 920px) {
+        body {
+          grid-template-columns: 150px 1fr;
+        }
+        aside {
+          padding: 22px 7px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 7px;
+        }
+        .brand svg {
+          width: 27px;
+        }
+        .card {
+          padding: 11px;
+        }
+        .card .line {
+          font-size: 12px;
+        }
+        #metrics {
+          gap: 7px;
+        }
+        .sub {
+          font-size: 11px;
+        }
+        #content {
+          padding: 0 15px 12px;
+        }
+        header {
+          padding: 16px 15px;
+        }
+        h1 {
+          font-size: 21px;
+        }
+        .control button {
+          padding: 5px 8px;
+        }
+        .row {
+          gap: 7px;
+        }
+      }
+      @media (max-width: 760px) {
+        body {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          flex-direction: row;
+          align-items: center;
+          padding: 6px;
+          font-size: 12px;
+          gap: 0;
+        }
+        aside button {
+          padding: 7px;
+          gap: 3px;
+        }
+        aside small,
+        .privacy,
+        .brand,
+        .spark {
+          display: none;
+        }
+        main {
+          max-height: calc(100vh - 44px);
+        }
+        #peak {
+          display: none;
+        }
+        #trend .control {
+          margin-left: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg viewBox="0 0 24 24">
+          <path d="M0 12h5l3-9 5 18 3-14 3 5h5" stroke="currentColor" stroke-width="2.2" fill="none" /></svg
+        >TokenScope
+      </div>
+      <small>WORKSPACE</small>
+      <button data-page="Overview" class="active">Overview</button>
+      <button data-page="Applications">Applications</button>
+      <button data-page="Models">Models</button>
+      <button data-page="Coverage">Coverage</button>
+      <div class="privacy"><b>Local only</b>Usage stays on this PC.</div>
+      <button id="quit">Quit TokenScope</button>
+    </aside>
+    <main>
+      <header>
+        <h1 id="heading">Overview</h1>
+        <div class="control" id="period"></div>
+        <button
+          class="icon"
+          id="export"
+          aria-label="Export application totals to CSV"
+          title="Export application totals to Downloads"
+        ></button>
+        <button class="icon" id="refresh" aria-label="Refresh usage" title="Refresh usage"></button>
+      </header>
+      <div id="content">
+        <div id="loading" class="empty" role="status">Indexing local usage…</div>
+        <div id="metrics" hidden></div>
+        <section class="pane" id="trend" hidden>
+          <div class="line">
+            <h2>Token activity</h2>
+            <span class="pill" id="metric"></span><span id="peak"></span>
+            <div class="control">
+              <button title="Line chart" aria-label="Line chart" id="line"></button
+              ><button title="Bar chart" aria-label="Bar chart" id="bars"></button>
+            </div>
+          </div>
+          <div id="graph" tabindex="0" role="img" aria-label="Token activity by date"></div>
+          <div id="detail"><span id="zone">Local time</span><span id="cursor"></span></div>
+        </section>
+        <section class="pane" id="ranking" hidden></section>
+        <section class="pane" id="coverage" hidden></section>
+      </div>
+      <footer>
+        <span id="status" aria-live="polite">Reading local counters…</span
+        ><button id="sources">View coverage</button>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const el = (id) => document.getElementById(id);
+      const icons = {
+        Overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+        Applications: "M6 5h15v13H6zM6 9h15M3 9v12h14",
+        Models: "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10",
+        Coverage: "M12 13v9M9 7a4 4 0 1 0 6 0M6 3a9 9 0 0 0 0 14M18 3a9 9 0 0 1 0 14",
+        quit: "M12 2v10M6 5a9 9 0 1 0 12 0",
+        export: "M12 2v13M7 10l5 5 5-5M3 15v6h18v-6",
+        refresh: "M21 10A9 9 0 1 0 20 16M21 4v6h-6",
+        line: "M3 3v18h18M6 15l5-6 4 3 6-7",
+        bars: "M5 19v-5m7 5V4m7 15V9",
+        Total: "M19 5H6l7 7-7 7h13",
+        Input: "M18 6 6 18m0-10v10h10",
+        Output: "M6 18 18 6M8 6h10v10",
+        Cached: "M14 2 4 14h7l-1 8 10-12h-7z",
+      };
+      const icon = (key) =>
+        '<svg class="navIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[key] + '"/></svg>';
+      const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+      const exact = (n) => n.toLocaleString("en-US");
+      function short(n) {
+        for (const [scale, suffix] of [
+          [1e9, "B"],
+          [1e6, "M"],
+          [1e3, "K"],
+        ])
+          if (n >= scale) {
+            const v = n / scale;
+            return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + suffix;
+          }
+        return exact(n);
+      }
+      const metrics = [
+        ["Total", "Total tokens", "#047766", "#70f1c7"],
+        ["Input", "Input", "#2861c4", "#69c4ff"],
+        ["Output", "Output", "#bf520f", "#ffae59"],
+        ["Cached", "Cache reads", "#714fc0", "#c6afff"],
+      ];
+      const periods = ["Today", "7 days", "30 days", "All time"];
+      let data,
+        page = "Overview",
+        period = 1,
+        metric = 0,
+        columns = false,
+        active = -1;
+      function val(b, m = metric) {
+        return m === 0 ? b.Input + b.Output : b[metrics[m][0]];
+      }
+      function graphPath(pts) {
+        return pts
+          .map(([x, y], i) => {
+            if (!i) return "M" + x + " " + y;
+            const [a, b] = pts[i - 1],
+              d = (x - a) * 0.38;
+            return "C" + (a + d) + " " + b + " " + (x - d) + " " + y + " " + x + " " + y;
+          })
+          .join("");
+      }
+      function view(name) {
+        page = name;
+        active = -1;
+        el("content").scrollTop = 0;
+        render();
+      }
+      document.querySelectorAll("[data-page]").forEach((b) => {
+        b.insertAdjacentHTML("afterbegin", icon(b.dataset.page));
+        b.onclick = () => view(b.dataset.page);
+      });
+      for (const id of ["export", "line", "bars", "refresh", "quit"])
+        el(id).insertAdjacentHTML("afterbegin", icon(id));
+      el("sources").onclick = () => view("Coverage");
+      el("quit").onclick = () => window.exitMonitor();
+      el("refresh").onclick = () => {
+        el("refresh").disabled = true;
+        el("status").textContent = "Refreshing…";
+        window.refreshUsage();
+      };
+      el("export").onclick = async () => {
+        try {
+          el("status").textContent = "Saved to Downloads · " + (await window.exportUsage(period));
+        } catch {
+          el("status").textContent = "Export failed. Check Downloads permissions.";
+        }
+      };
+      el("line").onclick = () => {
+        columns = false;
+        plot();
+      };
+      el("bars").onclick = () => {
+        columns = true;
+        plot();
+      };
+      el("period").innerHTML = periods.map((p) => "<button>" + p + "</button>").join("");
+      Array.from(el("period").children).forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            period = i;
+            active = -1;
+            render();
+          }),
+      );
+      function mark(b, on) {
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      }
+      window.indexProgress = (i, n) => {
+        if (!data) el("loading").textContent = "Indexing local usage · " + i + " / " + n + " files";
+      };
+      window.renderUsage = (payload) => {
+        data = payload;
+        el("refresh").disabled = false;
+        el("status").textContent = "Updated " + data.Updated;
+        render();
+      };
+      function render() {
+        el("heading").textContent = page;
+        document.querySelectorAll("[data-page]").forEach((b) => mark(b, b.dataset.page === page));
+        Array.from(el("period").children).forEach((b, i) => mark(b, i === period));
+        const cover = page === "Coverage";
+        for (const tag of ["period", "export"]) el(tag).hidden = cover;
+        if (!data) return;
+        const r = data.Reports[period],
+          apps = Object.keys(r.Apps).length;
+        el("loading").hidden = true;
+        el("export").disabled = !apps;
+        el("sources").textContent =
+          data.Health.filter((s) => s.Records > 0).length + " sources measured  ·  View coverage";
+        el("coverage").hidden = !cover;
+        el("metrics").hidden = el("ranking").hidden = cover;
+        el("trend").hidden = page !== "Overview";
+        if (cover) {
+          el("coverage").innerHTML =
+            '<h2>What this PC can measure</h2><p>Only local usage records count. Browser chats and apps without readable counters are outside these totals. Missing data does not mean zero usage. Undated rows appear in All time.</p><button class="action" id="imports">Open imports folder</button>' +
+            data.Health.map((h) => {
+              const state = h.Failed
+                ? h.Records
+                  ? "Partial"
+                  : "Read error"
+                : h.Records
+                  ? h.Records === h.Undated
+                    ? "Undated"
+                    : "Measured"
+                  : h.Files
+                    ? "No counts"
+                    : "No logs";
+              const last = h.Last ? new Date(h.Last * 1000).toLocaleString() : h.Files + " files";
+              return (
+                '<div class="source"><b>' +
+                esc(h.Source) +
+                '</b><span class="sub">' +
+                esc(last) +
+                '</span><b class="' +
+                (h.Failed ? "warn" : h.Records ? "measured" : "sub") +
+                '">' +
+                state +
+                "</b></div>"
+              );
+            }).join("");
+          el("imports").onclick = () =>
+            window.openImports().catch(() => {
+              el("status").textContent = "Cannot open imports folder.";
+            });
+          return;
+        }
+        const notes = [
+          apps + " measured apps",
+          "Includes cache reads",
+          "Generated tokens",
+          "Reported subset",
+        ];
+        el("metrics").innerHTML = metrics
+          .map(([id, title, tone], m) => {
+            const value = val(r.Total, m),
+              bins = r.Bins.slice(0, r.Visible),
+              high = Math.max(1, ...bins.map((b) => val(b, m)));
+            const points = bins.map((b, i) => [
+              (i * 45) / Math.max(1, bins.length - 1),
+              19 - (val(b, m) * 17) / high,
+            ]);
+            return (
+              '<button class="card" style="--tone:' +
+              tone +
+              '" title="' +
+              exact(value) +
+              '"><span class="line">' +
+              icon(id) +
+              title +
+              '</span><span class="big">' +
+              (apps ? short(value) : "—") +
+              '<svg class="spark" viewBox="0 0 45 21"><path d="' +
+              graphPath(points) +
+              '" fill="none" stroke="' +
+              tone +
+              '" stroke-width="1.8"/></svg></span><span class="sub">' +
+              notes[m] +
+              "</span></button>"
+            );
+          })
+          .join("");
+        Array.from(el("metrics").children).forEach((b, i) => {
+          mark(b, page === "Overview" && metric === i);
+          b.onclick = () => {
+            metric = i;
+            view("Overview");
+            el("metrics").children[i].focus({ preventScroll: true });
+          };
+        });
+        const models = page === "Models",
+          heading = models ? "Model" : "Application";
+        let rows = Object.entries(models ? r.Models : r.Apps).sort((a, b) => val(b[1], 0) - val(a[1], 0));
+        if (page === "Overview") rows = rows.slice(0, 4);
+        el("ranking").innerHTML =
+          '<div class="line hdr"><h2>Usage by ' +
+          heading.toLowerCase() +
+          "</h2>" +
+          (page === "Overview" ? '<button id="all" class="action">View all  ›</button>' : "") +
+          "</div>" +
+          (rows.length
+            ? '<div class="row label"><span>' +
+              heading +
+              '</span><span style="text-align:left">Share</span><span>Input</span><span>Output</span><span>Total</span></div>'
+            : "<p>No activity measured in this period.</p>") +
+          rows
+            .map(([name, a], i) => {
+              const share = (100 * val(a, 0)) / val(r.Total, 0);
+              return (
+                '<div class="row"><span title="' +
+                esc(name) +
+                '">' +
+                esc(name) +
+                '</span><div class="share"><div class="track"><i style="--tone:' +
+                metrics[i % 4][2] +
+                ";width:" +
+                share +
+                '%"></i></div>' +
+                share.toFixed(1) +
+                "%</div>" +
+                [a.Input, a.Output, val(a, 0)]
+                  .map(
+                    (n, j) =>
+                      '<span style="font-weight:' +
+                      (j === 2 ? 650 : 400) +
+                      '" title="' +
+                      exact(n) +
+                      '">' +
+                      short(n) +
+                      "</span>",
+                  )
+                  .join("") +
+                "</div>"
+              );
+            })
+            .join("");
+        if (el("all")) el("all").onclick = () => view("Applications");
+        if (page === "Overview") plot();
+      }
+      function plot() {
+        if (!data || page !== "Overview") return;
+        const r = data.Reports[period],
+          graph = el("graph"),
+          width = graph.clientWidth,
+          height = graph.clientHeight;
+        const top = 9,
+          h = height - 35,
+          left = 55,
+          w = width - left,
+          step = w / r.Bins.length;
+        const visible = r.Bins.slice(0, r.Visible),
+          vals = visible.map((b) => val(b)),
+          peak = Math.max(0, ...vals),
+          peakIdx = vals.lastIndexOf(peak);
+        const glow = metrics[metric][3];
+        el("trend").style.setProperty("--glow", glow);
+        el("metric").textContent = metrics[metric][1];
+        el("peak").textContent = peak ? "Peak  " + short(peak) + "  ·  " + visible[peakIdx].Label : "";
+        mark(el("bars"), columns);
+        mark(el("line"), !columns);
+        el("zone").textContent = r.Undated
+          ? short(r.Undated) + " undated tokens in totals only"
+          : "Local time";
+        el("cursor").textContent = "Select a metric above to change the scale";
+        if (!peak) {
+          graph.innerHTML = '<div class="empty">No dated readings for this metric.</div>';
+          graph.setAttribute("aria-label", graph.textContent);
+          graph.onpointermove = graph.onkeydown = null;
+          return;
+        }
+        const unit = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4))),
+          ceiling = 4 * unit * Math.ceil(peak / (4 * unit));
+        const pts = vals.map((v, i) => [left + (i + 0.5) * step, top + h * (1 - v / ceiling)]);
+        let svg =
+          '<svg role="presentation" viewBox="0 0 ' +
+          width +
+          " " +
+          height +
+          '"><defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' +
+          glow +
+          '" stop-opacity=".36"/><stop offset="1" stop-color="' +
+          glow +
+          '" stop-opacity=".015"/></linearGradient></defs>';
+        for (let n = 0; n <= 4; n++) {
+          const y = top + (n * h) / 4;
+          svg +=
+            '<text x="44" y="' +
+            (y + 4) +
+            '" font-size="11" text-anchor="end" fill="#bbccd4">' +
+            short((ceiling * (4 - n)) / 4) +
+            '</text><path d="M55 ' +
+            y +
+            "H" +
+            width +
+            '" stroke="#fff" stroke-opacity=".16" stroke-dasharray="3 4"/>';
+        }
+        const ticks = Math.min(r.Bins.length, Math.max(2, Math.min(8, Math.floor(w / 69))));
+        for (let j = 0; j < ticks; j++) {
+          const i = Math.round((j * (r.Bins.length - 1)) / Math.max(1, ticks - 1));
+          svg +=
+            '<text x="' +
+            Math.max(left + 19, Math.min(width - 19, left + (i + 0.5) * step)) +
+            '" y="' +
+            (height - 4) +
+            '" font-size="11" text-anchor="middle" fill="#c3cfd6">' +
+            esc(r.Bins[i].Label) +
+            "</text>";
+        }
+        if (columns) {
+          const bw = Math.min(58, 0.6 * step);
+          for (const [x, y] of pts)
+            svg +=
+              '<rect x="' +
+              (x - bw / 2) +
+              '" y="' +
+              y +
+              '" width="' +
+              bw +
+              '" height="' +
+              (top + h - y) +
+              '" rx="5" fill="' +
+              glow +
+              '" opacity=".86"/>';
+        } else {
+          const path = graphPath(pts);
+          svg +=
+            '<path d="' +
+            path +
+            " L" +
+            pts.at(-1)[0] +
+            " " +
+            (top + h) +
+            " L" +
+            pts[0][0] +
+            " " +
+            (top + h) +
+            ' Z" fill="url(#wash)"/><path d="' +
+            path +
+            '" stroke="' +
+            glow +
+            '" stroke-width="2.6" fill="none"/>';
+          if (pts.length <= 14)
+            for (const [x, y] of pts)
+              svg +=
+                '<circle cx="' +
+                x +
+                '" cy="' +
+                y +
+                '" r="3.5" fill="#112129" stroke="' +
+                glow +
+                '" stroke-width="1.8"/>';
+        }
+        const i = active >= 0 && active < pts.length ? active : peakIdx,
+          [x, y] = pts[i];
+        svg +=
+          '<path d="M' +
+          x +
+          " " +
+          top +
+          "v" +
+          h +
+          '" stroke="' +
+          glow +
+          '" stroke-opacity=".5" stroke-dasharray="3 3"/><circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="11" fill="' +
+          glow +
+          '" opacity=".2"/><circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="5" stroke="white" stroke-width="1.6" fill="' +
+          glow +
+          '"/></svg>';
+        graph.setAttribute(
+          "aria-label",
+          metrics[metric][1] + ". " + visible.map((b, k) => b.Label + " " + exact(vals[k])).join(", "),
+        );
+        if (active >= 0) {
+          const label = visible[i].Label;
+          el("cursor").textContent = label + " · " + exact(vals[i]) + " " + metrics[metric][1].toLowerCase();
+          svg +=
+            '<div id="tooltip" style="left:' +
+            (x > left + w / 2 ? x - 231 : x + 18) +
+            'px"><b>' +
+            esc(label) +
+            "</b>" +
+            metrics
+              .map(
+                (m, k) =>
+                  '<div style="color:' +
+                  (k === metric ? m[2] : "#192b36") +
+                  '">' +
+                  m[1] +
+                  "<b>" +
+                  exact(val(visible[i], k)) +
+                  "</b></div>",
+              )
+              .join("") +
+            "</div>";
+        }
+        graph.innerHTML = svg;
+        graph.onpointermove = (e) => {
+          let k = Math.floor((e.clientX - graph.getBoundingClientRect().left - left) / step);
+          if (k < 0 || k >= pts.length) k = -1;
+          if (k !== active) {
+            active = k;
+            plot();
+          }
+        };
+        graph.onpointerleave = graph.onblur = () => {
+          active = -1;
+          plot();
+        };
+        graph.onkeydown = (e) => {
+          if (e.key === "Escape") {
+            active = -1;
+            plot();
+          } else if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+            active = Math.max(
+              0,
+              Math.min(pts.length - 1, (active < 0 ? peakIdx : active) + (e.key === "ArrowLeft" ? -1 : 1)),
+            );
+            e.preventDefault();
+            plot();
+          }
+        };
+      }
+      window.addEventListener("resize", plot);
+      window.addEventListener("DOMContentLoaded", () => {
+        window.refreshUsage?.();
+      });
+    </script>
+  </body>
+</html>

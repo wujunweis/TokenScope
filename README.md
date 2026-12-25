@@ -1,8 +1,31 @@
 # TokenScope
 
-TokenScope is a native macOS menu bar app that reads local AI usage counters. Click the menu bar total to show the dashboard. Close the window to keep monitoring, or quit with ⌘Q. Launch at login is optional.
+TokenScope shows local AI token usage on macOS and Windows. Select **Total tokens**, **Input**, **Output** or **Cache reads** to change the chart and its scale. Switch between a line and bars, look for the highlighted peak, or hover over a reading for the exact breakdown.
 
-## Build and install
+## Windows
+
+Use Windows 10 or 11 with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Download the **TokenScope-Windows** artifact from a successful [Windows desktop build](https://github.com/wujunweis/TokenScope/actions/workflows/windows.yml). Extract the artifact, then extract the ZIP for your processor. Choose **x64** for Intel and AMD PCs or **arm64** for Windows on ARM.
+
+Run `TokenScope.exe` from the extracted folder. The portable executable is unsigned. The notification area icon shows today's count on hover. Close the window to keep monitoring in the tray, click the icon to reopen, or use **Quit TokenScope** to exit. CSV exports go to Downloads. WebView2 stores its local profile in `%LOCALAPPDATA%\TokenScope\WebView2`. The app keeps its usage index in memory for the current session.
+
+### Build from source
+
+Use Go 1.25 or later and Python 3.10 or later. Run these commands from the repository root. On Windows the tests also open the dashboard with synthetic data. The packaging script can cross-compile both architectures on macOS.
+
+```sh
+cd Windows
+go mod verify
+go vet ./...
+go test ./...
+cd ..
+python3 Scripts/package-windows.py
+```
+
+Use `python` if that is your Python 3 command. The script verifies the Windows GUI executable headers and ZIP integrity and writes both ZIPs with dependency notices under `.build/Windows/`.
+
+## macOS
+
+Click the menu bar total to show the dashboard. Close the window to keep monitoring, or quit with ⌘Q. Launch at login is optional.
 
 Use macOS 14 or later with Xcode and Swift 5.10 or later. For compressed Codex archives, install `zstd` in a standard Homebrew location. Quit a running copy before updating it.
 
@@ -16,7 +39,7 @@ Omit `--install` to create only `.build/TokenScope.app`. The build script signs 
 
 ## Reading the dashboard
 
-- **Overview** shows daily, weekly, 30-day or all-time totals using the Mac's local calendar. Hover over a bar or compact number for a more precise value.
+- **Overview** shows daily, weekly, 30-day or all-time totals using your local calendar. Today shows elapsed hours, the two rolling periods show days, and All time shows months.
 - **Applications** and **Models** group usage by the reporting client and model label. A missing model appears as Unspecified. The export button saves application totals for the selected period to a CSV file.
 - **Coverage** lists detected sources, the time of the last reading and gaps in available data. A source can have historical usage and no recent events. An empty period means no measured activity.
 - **Total** equals input plus output. Cache reads are a subset of input. Input includes reported cache writes when the source counts them separately. Counts represent tokens processed, and may differ from provider billing or account quotas.
@@ -38,11 +61,11 @@ The first scan can take several minutes for large archives. Subsequent scans run
 | OpenCode | Local SQLite assistant message counters. |
 | Cursor and Trae CN | Nonzero counters in local message records or agent usage blocks where available. These clients may expose no usable counters. |
 
-TokenScope measures the available records for the signed-in macOS user. A client using an embedded tool may appear under that tool. Rotated or missing logs, unsupported versions, remote activity and applications without local counters can leave gaps. Browser chats and standalone chat applications generally require an export. TokenScope does not infer usage from network volume, inspect encrypted traffic or read API credentials.
+TokenScope measures the available records for the signed-in user. A client using an embedded tool may appear under that tool. Rotated or missing logs, unsupported versions, remote activity and applications without local counters can leave gaps. Browser chats and standalone chat applications generally require an export. TokenScope does not infer usage from network volume, inspect encrypted traffic or read API credentials.
 
 ## Add a local source
 
-Open **Coverage → Open imports folder**. Save a UTF-8 `.jsonl` file there with one record per request. Use a stable, unique `id` for each request within an application. Include the time zone on timestamps. Only import activity that other readers do not already count.
+Open **Coverage → Open imports folder**. On macOS this opens `~/Library/Application Support/TokenScope/Imports`. On Windows it opens `%APPDATA%\TokenScope\Imports`. Save a UTF-8 `.jsonl` file there with one record per request. Use a stable, unique `id` for each request within an application. Include the time zone on timestamps. Only import activity that other readers do not already count.
 
 ```json
 {"id":"demo-001","app":"Example","timestamp":"2025-01-02T12:00:00Z","model":"demo","usage":{"input_tokens":120,"cached_input_tokens":30,"output_tokens":20}}
@@ -52,4 +75,4 @@ The example contributes 140 tokens. The reader also accepts `prompt_tokens` and 
 
 ## Privacy and storage
 
-The app reads specific local log files and opens supported databases in read-only mode. It keeps counts, dates, app and model labels, hashed identifiers and file metadata under `~/Library/Caches/TokenScope`. It does not save message bodies, run a local server, or transmit usage. The cache can outlive the original logs, but only currently discovered files contribute to the dashboard. Exports and the contents of `~/Library/Application Support/TokenScope/Imports` remain under your control.
+The app reads specific local log files and opens supported databases in read-only mode. Usage stays on the device. TokenScope does not save message bodies, run a local server or transmit usage. The macOS app caches counts, dates, app and model labels, hashed identifiers and file metadata under `~/Library/Caches/TokenScope`. This cache can outlive the original logs. Only currently discovered files contribute to the dashboard. Exports and local imports remain under your control.

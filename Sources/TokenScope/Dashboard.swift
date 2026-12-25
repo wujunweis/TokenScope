@@ -1,8 +1,7 @@
 import SwiftUI
-import Charts
 import UsageCore
 
-private enum Ink {
+enum Ink {
     static let text = Color(red: 0.10, green: 0.16, blue: 0.21)
     static let muted = Color(red: 0.34, green: 0.40, blue: 0.46)
     static let accent = Color(red: 0.01, green: 0.46, blue: 0.40)
@@ -37,7 +36,7 @@ private enum Page: String, CaseIterable {
 struct Dashboard: View {
     @ObservedObject var monitor: Monitor
     @State private var page = Page.overview
-    @State private var selected: Date?
+    @State private var metric = Metric.total
     private var summary: Summary { monitor.summary }
     private var measured: Int { monitor.snapshot.health.filter { $0.records > 0 }.count }
 
@@ -62,7 +61,7 @@ struct Dashboard: View {
                             if page == .coverage { coverage }
                             else {
                                 metrics
-                                if page == .overview { timeline }
+                                if page == .overview { Activity(summary: summary, period: monitor.period, metric: metric) }
                                 ranking
                             }
                         }.padding(.horizontal, 26).padding(.bottom, 20)
@@ -139,110 +138,50 @@ struct Dashboard: View {
         }.padding(.horizontal, 26).padding(.top, 40).padding(.bottom, 18)
     }
 
-    private func metric(_ title: String, _ value: Int64, _ icon: String, _ color: Color, note: String) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label(title, systemImage: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-            Text(summary.count > 0 ? value.short : "—").font(.system(size: 28, weight: .bold, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).help(value.formatted())
-            Text(note).font(.caption).lineLimit(1).foregroundStyle(Ink.muted).minimumScaleFactor(0.8)
-        }.frame(maxWidth: .infinity, alignment: .leading).panel()
-    }
-
     private var metrics: some View {
         HStack(spacing: 12) {
-            metric("Total tokens", summary.total.total, "sum", Ink.text, note: "\(summary.apps.count) measured apps")
-            metric("Input", summary.total.input, "arrow.down.left", Ink.accent, note: "Includes cache reads")
-            metric("Output", summary.total.output, "arrow.up.right", Color(red: 0.68,green: 0.30,blue: 0.04), note: "Generated tokens")
-            metric("Cache reads", summary.total.cached, "bolt", Ink.lavender, note: "Reported subset")
+            ForEach(Metric.allCases, id: \.self) { item in
+                let selected = page == .overview && metric == item
+                let value = item.value(summary.total)
+                Button {
+                    metric = item
+                    page = .overview
+                } label: {
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(spacing: 5) {
+                            Image(systemName: item.icon)
+                            Text(item.rawValue)
+                            Spacer()
+                            if selected { Image(systemName: "checkmark.circle.fill") }
+                        }.font(.system(size: 12, weight: .semibold)).foregroundStyle(item.tone)
+                        HStack(alignment: .center, spacing: 6) {
+                            Text(summary.count > 0 ? value.short : "—")
+                                .font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.68)
+                            Spacer(minLength: 0)
+                            Sparkline(series: Series(summary, metric: item), color: item.tone)
+                        }
+                        Text(metricNote(item)).font(.caption).foregroundStyle(Ink.muted)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(15)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).fill(item.tone.opacity(selected ? 0.055 : 0)))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? item.tone : Ink.line, lineWidth: selected ? 1.6 : 1))
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Plot " + item.rawValue.lowercased() + " · " + value.formatted())
+                .accessibilityLabel(item.rawValue).accessibilityValue(value.formatted())
+            }
         }
     }
 
-    private func tick(_ date: Date) -> String {
-        switch monitor.period {
-        case .today: return date.formatted(.dateTime.hour())
-        case .all: return date.formatted(.dateTime.month(.abbreviated).year(.twoDigits))
-        default: return date.formatted(.dateTime.month(.abbreviated).day())
-        }
-    }
-
-    private var timeline: some View {
-        let bars = summary.bins
-        let step = max(1, Int(ceil(Double(bars.count) / 8.0)))
-        let keys = Array(stride(from: 0, to: bars.count, by: step))
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Token activity").sectionTitle()
-                Spacer()
-                legend("Input", Ink.accent)
-                legend("Output", Ink.orange)
-            }
-            if bars.contains(where: { $0.amount.total > 0 }) {
-                Chart {
-                    ForEach(bars.indices, id: \.self) { i in
-                        let x = Double(i)
-                        let input = Double(bars[i].amount.input)
-                        let total = Double(bars[i].amount.total)
-                        RectangleMark(xStart: .value("Start", x - 0.29), xEnd: .value("End", x + 0.29),
-                                      yStart: .value("Base", 0.0), yEnd: .value("Input", input))
-                            .foregroundStyle(Ink.accent)
-                            .accessibilityLabel(tick(bars[i].date) + " input")
-                            .accessibilityValue(bars[i].amount.input.formatted())
-                        RectangleMark(xStart: .value("Start", x - 0.29), xEnd: .value("End", x + 0.29),
-                                      yStart: .value("Base", input), yEnd: .value("Total", total))
-                            .foregroundStyle(Ink.orange)
-                            .accessibilityLabel(tick(bars[i].date) + " output")
-                            .accessibilityValue(bars[i].amount.output.formatted())
-                    }
-                }
-                .chartXScale(domain: -0.5...max(0.5, Double(bars.count) - 0.5))
-                .chartXAxis {
-                    AxisMarks(values: keys.map { Double($0) }) { v in
-                        if let position = v.as(Double.self), bars.indices.contains(Int(position)) {
-                            let i = Int(position)
-                            AxisValueLabel { Text(tick(bars[i].date)).font(.system(size: 10)) }
-                        }
-                    }
-                }
-                .chartYAxis {
-                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [4, 3]))
-                        if let n = v.as(Double.self) { AxisValueLabel { Text(Int64(n).short).font(.caption2) } }
-                    }
-                }
-                .chartOverlay { proxy in
-                    GeometryReader { geo in
-                        Rectangle().fill(.clear).contentShape(Rectangle()).onContinuousHover { phase in
-                            switch phase {
-                            case .active(let point):
-                                if let frame = proxy.plotFrame {
-                                    let plot = geo[frame]
-                                    let index = Int(floor((point.x - plot.minX) * CGFloat(bars.count) / max(1, plot.width)))
-                                    selected = bars.indices.contains(index) ? bars[index].date : nil
-                                }
-                            case .ended: selected = nil
-                            }
-                        }
-                    }
-                }
-                .frame(height: 145)
-            } else {
-                Text("No timestamped usage in this period.").foregroundStyle(Ink.muted)
-                    .frame(maxWidth: .infinity).frame(height: 145)
-            }
-            if let selected, let point = bars.first(where: { $0.date == selected }) {
-                Text("\(tick(selected))   ·   \(point.amount.input.formatted()) input    \(point.amount.output.formatted()) output    \(point.amount.total.formatted()) total")
-                    .font(.caption.monospacedDigit()).foregroundStyle(Ink.muted)
-            } else {
-                Text(summary.undated > 0 ? "\(summary.undated.formatted()) undated tokens are included in totals only." : "Local time  ·  Hover over a bar for exact counts.")
-                    .font(.caption).foregroundStyle(Ink.muted)
-            }
-        }.panel()
-    }
-
-    private func legend(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(title).font(.caption).foregroundStyle(Ink.muted)
+    private func metricNote(_ item: Metric) -> String {
+        switch item {
+        case .total: return "\(summary.apps.count) measured apps"
+        case .input: return "Includes cache reads"
+        case .output: return "Generated tokens"
+        case .cached: return "Reported subset"
         }
     }
 
